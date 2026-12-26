@@ -1,0 +1,494 @@
+import 'dart:async';
+import 'dart:math';
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../services/session.dart';
+import '../shared/fields.dart';
+part 'dashboard.dart';
+part 'operations.dart';
+part 'spaces.dart';
+part 'more.dart';
+
+typedef Rows = List<RecordData>;
+Rows rows(dynamic data) => (data as List).cast<RecordData>();
+String money(dynamic amount, dynamic currency) =>
+    '$currency ${double.parse(amount.toString()).toStringAsFixed(2)}';
+String today() => DateTime.now().toIso8601String().substring(0, 10);
+const currencies = {
+  'USD': 'USD',
+  'EUR': 'EUR',
+  'COP': 'COP',
+  'MXN': 'MXN',
+  'PEN': 'PEN',
+  'ARS': 'ARS',
+  'CLP': 'CLP',
+};
+
+class Home extends StatefulWidget {
+  final Session session;
+  final VoidCallback exit;
+  final ValueChanged<bool> theme;
+  const Home(this.session, this.exit, this.theme, {super.key});
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> with WidgetsBindingObserver {
+  Session get s => widget.session;
+  Api get api => s.api;
+  RecordData profile = {}, panel = {}, alerts = {}, group = {};
+  Rows movements = [], categories = [], invitations = [], chat = [];
+  Rows get wallets => rows(panel['carteras'] ?? []);
+  Rows get goals => rows(panel['metas'] ?? []);
+  Rows get personal => wallets
+      .where((w) => !goals.any((g) => g['cuenta_id'] == w['id']))
+      .toList();
+  String page = 'Inicio',
+      message = '',
+      search = '',
+      month = today().substring(0, 7);
+  bool busy = false, hidden = false, pending = false, failed = false;
+  int? groupId;
+  Timer? timer;
+  final scroll = ScrollController();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    refresh();
+    timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!busy &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        refresh();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    timer?.cancel();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !busy) refresh();
+  }
+
+  Future<dynamic> get(String path) async => (await api.call(path))['data'];
+  Future<void> load() async {
+    final user = await api.call('usuarios/me/perfil');
+    if (user['id'] is! int) throw const FormatException();
+    s.pendingKey = 'pending_${user["id"]}';
+    pending = await s.check();
+    // Un fallo de consulta auxiliar no debe bloquear el acceso al saldo.
+    final missing = <String>[];
+    Future<dynamic> optional(
+      String path,
+      String label,
+      dynamic fallback,
+    ) async {
+      try {
+        final data = await get(path);
+        if (fallback is List) return rows(data).toList();
+        if (data is! RecordData || data['items'] is! List) {
+          throw const FormatException();
+        }
+        return data;
+      } catch (_) {
+        if (api.token == null) rethrow;
+        missing.add(label);
+        return fallback;
+      }
+    }
+
+    final result = await Future.wait<dynamic>([
+      get('finanzas/panel?mes=$month'),
+      get('finanzas/historial'),
+      get('finanzas/categorias'),
+      optional('finanzas/avisos', 'avisos', {'items': []}),
+      optional('finanzas/invitaciones', 'invitaciones', []),
+      optional('ia/historial', 'asistente', []),
+    ]);
+    final next = result.first;
+    if (next is! RecordData ||
+        [
+          'carteras',
+          'metas',
+          'presupuestos',
+          'tendencia',
+          'grupos',
+          'deudas',
+        ].any((key) => next[key] is! List)) {
+      throw const FormatException();
+    }
+    final history = rows(result[1]).toList();
+    final options = rows(result[2]).toList();
+    profile = user;
+    panel = next;
+    movements = history;
+    categories = options;
+    alerts = result[3];
+    invitations = rows(result[4]);
+    chat = rows(result[5]);
+    if (missing.isNotEmpty) {
+      failed = true;
+      message =
+          '$message No se pudo actualizar ${missing.join(', ')}. Reintenta.'
+              .trim();
+    }
+    if (groupId != null) {
+      group = {};
+      if (rows(panel['grupos']).any((g) => g['id'] == groupId)) {
+        group = await get('finanzas/grupos/$groupId');
+      } else {
+        groupId = null;
+        page = 'Espacios';
+        message = 'Ya no tienes acceso a este espacio.';
+      }
+    }
+  }
+
+  Future<void> run(Future<void> Function() fn) async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      message = '';
+      failed = false;
+    });
+    try {
+      await fn();
+    } catch (e) {
+      failed = true;
+      message = e is String || e is Rejected
+          ? e.toString()
+          : 'No fue posible validar la respuesta. Actualiza la información.';
+      if (s.pendingKey.isNotEmpty) {
+        pending = await s.pending() != null;
+      }
+    } finally {
+      if (api.token == null) {
+        await s.clear();
+        if (mounted) widget.exit();
+      }
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> refresh() => run(load);
+  void toggleAmounts() => setState(() => hidden = !hidden);
+  void filter(String value) => setState(() => search = value);
+  void go(String name) {
+    setState(() {
+      page = name;
+      search = '';
+      message = '';
+      if (name != 'Detalle') groupId = null;
+    });
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  Future<void> submit(
+    String path,
+    RecordData b, {
+    String method = 'POST',
+    String? detail,
+  }) async {
+    if (busy || pending) return;
+    if (!await confirm(
+      context,
+      'Revisar operación',
+      detail ?? '¿Confirmas los cambios en $page?',
+    )) {
+      return;
+    }
+    await run(() async {
+      await s.write(path, b, method: method);
+      message = 'Operación confirmada.';
+      await load();
+    });
+  }
+
+  Future<void> entry(
+    String title,
+    List<Field> fields,
+    String path, {
+    String method = 'POST',
+    RecordData? defaults,
+    void Function(RecordData)? prepare,
+  }) async {
+    if (pending || busy) return;
+    final input = await formSheet(context, title, fields);
+    if (input == null || !mounted) return;
+    final summary = fields
+        .where((f) => input.containsKey(f.key) && !f.secret)
+        .map((f) => '${f.label} · ${f.choices?[input[f.key]] ?? input[f.key]}')
+        .join('\n');
+    prepare?.call(input);
+    await submit(
+      path,
+      {...?defaults, ...input},
+      method: method,
+      detail: '$title\n$summary',
+    );
+  }
+
+  Future<void> history(String path, String title) => run(() async {
+    final items = rows(await get('finanzas/$path'));
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          heading(title),
+          if (items.isEmpty) empty(),
+          for (final h in items)
+            tile(
+              h['cuenta'] ?? title,
+              '${h['fecha'] ?? ''}',
+              value: money(h['monto'], h['moneda'] ?? panel['moneda']),
+            ),
+        ],
+      ),
+    );
+  });
+  Widget heading(String title) => Padding(
+    padding: const EdgeInsets.only(top: 18, bottom: 10),
+    child: Text(
+      title,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    ),
+  );
+  Widget empty([String text = 'Aún no hay registros.']) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 18),
+    child: Text(text),
+  );
+  Widget box(Widget child) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: child,
+  );
+  Widget tile(
+    String title,
+    String sub, {
+    String? value,
+    List<Widget> actions = const [],
+    double? progress,
+    IconData? icon,
+    VoidCallback? tap,
+  }) => InkWell(
+    onTap: tap,
+    borderRadius: BorderRadius.circular(18),
+    child: box(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (value != null)
+                Flexible(
+                  child: Text(
+                    hidden ? '••••' : value,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              if (tap != null) const Icon(Icons.chevron_right),
+            ],
+          ),
+          if (sub.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(sub, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          if (progress != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: LinearProgressIndicator(
+                value: progress.clamp(0, 1),
+                borderRadius: BorderRadius.circular(6),
+                minHeight: 7,
+              ),
+            ),
+          if (actions.isNotEmpty) Wrap(children: actions),
+        ],
+      ),
+    ),
+  );
+  Widget action(String title, VoidCallback fn) =>
+      TextButton(onPressed: fn, child: Text(title));
+  Widget add(String title, VoidCallback fn) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: FilledButton.icon(
+      onPressed: fn,
+      icon: const Icon(Icons.add),
+      label: Text(title),
+    ),
+  );
+  List<Widget> content() => switch (page) {
+    'Inicio' => dashboard(),
+    'Movimientos' => journal(),
+    'Registrar' => register(),
+    'Carteras' => accounts(),
+    'Más' => more(),
+    'Presupuestos' => budgets(),
+    'Metas' => savings(),
+    'Deudas' => debts(),
+    'Recordatorios' => recurring(),
+    'Reportes' => reports(),
+    'Espacios' => spaces(),
+    'Detalle' => space(),
+    'Notificaciones' => notices(),
+    'Asistente' => assistant(),
+    'Perfil' => personalInfo(),
+    _ => settings(),
+  };
+  @override
+  Widget build(BuildContext context) {
+    const tabs = ['Inicio', 'Movimientos', 'Registrar', 'Carteras', 'Más'];
+    final index = tabs.indexOf(page);
+    final hasNotices = rows(
+      alerts['items'] ?? [],
+    ).any((a) => a['leido'] == false);
+    return PopScope(
+      canPop: page == 'Inicio',
+      onPopInvokedWithResult: (pop, _) {
+        if (!pop) go(page == 'Detalle' ? 'Espacios' : 'Inicio');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leading: index < 0
+              ? BackButton(
+                  onPressed: () => go(page == 'Detalle' ? 'Espacios' : 'Más'),
+                )
+              : null,
+          title: Text(page == 'Inicio' ? 'Mis finanzas' : page),
+          actions: [
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: refresh,
+              icon: const Icon(Icons.refresh),
+            ),
+            IconButton(
+              tooltip: 'Notificaciones',
+              onPressed: () => go('Notificaciones'),
+              icon: Badge(
+                isLabelVisible: hasNotices,
+                child: const Icon(Icons.notifications_none),
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              if (message.isNotEmpty)
+                ListTile(
+                  title: Text(message),
+                  trailing: failed
+                      ? IconButton(
+                          onPressed: refresh,
+                          icon: const Icon(Icons.refresh),
+                        )
+                      : IconButton(
+                          onPressed: () => setState(() => message = ''),
+                          icon: const Icon(Icons.close),
+                        ),
+                ),
+              if (pending)
+                ListTile(
+                  title: const Text('Operación sin confirmar'),
+                  subtitle: const Text(
+                    'Se verificará la referencia antes de reenviar.',
+                  ),
+                  trailing: action(
+                    'Verificar',
+                    () => run(() async {
+                      if (await s.check() &&
+                          context.mounted &&
+                          await confirm(
+                            context,
+                            'Sin registro confirmado',
+                            '¿Reintentar la misma operación?',
+                          )) {
+                        await s.write('', {}, retry: true);
+                      }
+                      await load();
+                    }),
+                  ),
+                ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: refresh,
+                  child: AbsorbPointer(
+                    absorbing: busy,
+                    child: ListView(
+                      controller: scroll,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+                      children: panel.isEmpty
+                          ? [
+                              if (!busy) action('Reintentar', refresh),
+                              action('Cerrar sesión', logout),
+                            ]
+                          : content(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: index < 0 ? 4 : index,
+          height: 72,
+          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+          onDestinationSelected: (i) {
+            if (!busy) go(tabs[i]);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              label: 'Inicio',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              label: 'Movimientos',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.add_circle, size: 38, color: Color(0xff087f6b)),
+              label: 'Registrar',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              label: 'Carteras',
+            ),
+            NavigationDestination(icon: Icon(Icons.grid_view), label: 'Más'),
+          ],
+        ),
+      ),
+    );
+  }
+}

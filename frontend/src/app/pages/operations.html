@@ -1,0 +1,50 @@
+@if(message){<p role="alert" class="warn">{{message}}</p>}
+@if(busy){<progress aria-label="Cargando"></progress>}
+<fieldset [disabled]="busy">
+@if(page==='admin'){
+<section class="wrap"><h1>Administración</h1>
+@if(panel){<div class="grid"><div class="tile">Cuentas activas<strong>{{panel.kpis.usuariosActivos.valor}}</strong></div><div class="tile">Usuarios registrados<strong>{{panel.kpis.usuariosRegistrados.valor}}</strong></div><div class="tile">Servidor · Base de datos<strong>{{panel.servidor.estado}} · {{panel.baseDatos.estado}}</strong></div></div>}
+<div class="box"><h2>Usuarios y permisos</h2>
+<form (ngSubmit)="pageNo=1;load()"><input placeholder="Nombre o correo" name="q" [(ngModel)]="query"><button>Buscar</button></form>
+@for(u of items;track u.id){<div class="line"><div><b>{{u.nombre}}</b><small>{{u.correo}} · {{u.rol}}</small></div>
+<button (click)="send('usuarios/'+u.id,{rol:u.rol==='USUARIO'?'ADMINISTRADOR':'USUARIO'},'PUT',true)">{{u.rol==='USUARIO'?'Dar administración':'Retirar administración'}}</button>
+<button (click)="send('usuarios/'+u.id+(u.deleted_at?'/reactivar':''),{},u.deleted_at?'PUT':'DELETE',true)">{{u.deleted_at?'Reactivar':'Desactivar'}}</button></div>}@empty{<p>Sin coincidencias.</p>}
+@if(pageNo>1){<button (click)="pageNo=pageNo-1;load()">Anterior</button>} @if(items.length===20){<button (click)="pageNo=pageNo+1;load()">Siguiente</button>}
+</div></section>}
+@if(page==='avisos'){
+<section class="wrap"><h1>Notificaciones</h1><div class="line">
+<button (click)="pending=!pending">{{pending?'Mostrar todas':'Solo pendientes'}}</button>
+<button (click)="send('avisos',{todos:true})">Marcar todas como leídas</button>
+<button (click)="send('avisos',{alertas:!data.alertas})">{{data.alertas?'Pausar':'Activar'}} alertas financieras</button>
+<button (click)="load()">Actualizar</button></div>
+<div class="box">@for(a of visible;track a.id){<div class="line"><div>{{a.mensaje}}<small>{{a.fecha|date:'dd/MM/yyyy HH:mm'}}</small></div>@if(!a.leido){<button (click)="send('avisos',{id:a.id})">Marcar como leída</button>}</div>}@empty{No hay avisos por mostrar.}</div></section>}
+@if(page==='reportes'){
+<section class="wrap"><h1>Reportes personales</h1>
+<div class="line"><label>Mes <input type="month" [(ngModel)]="month" (change)="load()"></label></div>
+@if(panel){<div class="grid">@for(t of panel.tendencia;track t.mes){<div class="tile">{{t.mes}} · {{panel.moneda}}<strong>{{t.ingresos-t.gastos|number:'1.2-2'}}</strong><span>Ingresos {{t.ingresos}} · Gastos {{t.gastos}}</span>@if(!t.completo){<small>Estimación parcial</small>}</div>}</div>
+<div class="grid"><section class="box"><h2>Gastos · {{panel.moneda}}</h2>@for(c of panel.gastos_categoria;track c.categoria){<p>{{c.categoria}} · {{c.monto_total}}</p>}@empty{Sin gastos.}</section><section class="box"><h2>Presupuestos</h2>@for(b of panel.presupuestos;track b.id){<p>{{b.categoria}} · {{b.porcentaje}}%</p>}@empty{Sin límites para este mes.}</section></div>
+<section class="box"><h2>Movimientos del mes</h2><div class="line"><select aria-label="Cartera" [(ngModel)]="account" (change)="load()"><option value="">Todas las carteras</option>@for(w of panel.carteras;track w.id){<option [value]="w.id">{{w.nombre}}</option>}</select><button (click)="download('pdf')">PDF</button><button (click)="download('csv')">CSV</button></div>
+@for(m of items;track m.id){<div class="line"><div>{{m.descripcion}}<small>{{m.fecha|date:'dd/MM'}} · {{m.cuenta_origen}} · {{m.tipo}}</small></div><b>{{m.moneda}} {{m.monto}}</b></div>}@empty{No hay movimientos para el filtro seleccionado.}</section>}</section>}
+@if(invites){@for(i of items;track i.id){<div class="line box"><div>Invitación a {{i.nombre}} · {{i.escritura?'Escritura':'Lectura'}}</div><button (click)="respond(i.id,'ACEPTADA')">Aceptar</button><button (click)="respond(i.id,'RECHAZADA')">Rechazar</button></div>}}
+@if(wallet||goal||group?.grupo?.rol==='PROPIETARIO'){
+<div class="line"><button (click)="edit=!edit">{{edit?'Cancelar':'Editar'}}</button>
+@if(wallet){<button (click)="send('carteras/'+wallet.id,{cerrar:true},'PATCH',true)">Cerrar cartera</button>}</div>
+@if(edit){<form (ngSubmit)="save()"><input required name="name" aria-label="Nombre" [(ngModel)]="name">
+@if(goal){<input required name="target" aria-label="Objetivo" type="number" min=".01" step=".01" [(ngModel)]="target"><input name="date" type="date" aria-label="Fecha objetivo" [(ngModel)]="date">}
+<button class="accent">Guardar</button></form>}}
+@if(group){
+<section class="box"><h2>Acceso · {{group.grupo.rol}}</h2>
+@if(group.grupo.rol==='PROPIETARIO'){
+<form (ngSubmit)="email&&send(path+'/miembros',{correo:email},'POST')"><input name="email" type="email" required placeholder="Correo registrado" [(ngModel)]="email"><button>Invitar con lectura</button></form>
+@for(i of group.invitaciones;track i.id){<div class="line">{{i.nombre}}<button (click)="respond(i.id,'CANCELADA')">Cancelar invitación</button></div>}
+@for(m of group.miembros;track m.id){@if(m.activo&&m.rol==='COLABORADOR'){<div class="line"><div>{{m.nombre}}</div><button (click)="send(path,{usuario_id:m.id,accion:m.escritura?'LECTURA':'ESCRITURA'},'PATCH',true)">{{m.escritura?'Limitar a lectura':'Permitir escritura'}}</button><button (click)="send(path,{usuario_id:m.id,accion:'REVOCAR'},'PATCH',true)">Revocar</button></div>}}
+<form #newResource="ngForm" (ngSubmit)="newResource.valid&&send(path+'/recursos',newResource.value,'POST')"><select name="tipo" [(ngModel)]="resource"><option>CARTERA</option><option>PRESUPUESTO</option><option>META</option></select><input name="nombre" required ngModel placeholder="Nombre del recurso">@if(resource!=='CARTERA'){<input name="objetivo" required type="number" min=".01" step=".01" placeholder="Importe" ngModel>}<button>Crear</button></form>
+}@else{<button (click)="send(path,{accion:'SALIR'},'PATCH',true)">Salir del espacio</button>}</section>
+<div class="grid">@for(r of group.recursos;track r.id){<div class="tile">{{r.tipo}} · {{r.nombre}}<strong>{{group.grupo.moneda}} {{r.saldo}}</strong>@if(r.objetivo){<progress [value]="r.saldo" [max]="r.objetivo"></progress>de {{r.objetivo}}}</div>}@empty{<p>Aún no hay recursos compartidos.</p>}</div>
+<section class="box"><h2>Historial compartido</h2>
+@if(group.grupo.escritura&&wallets.length){<form #op="ngForm" (ngSubmit)="op.valid&&operate()"><select name="type" [(ngModel)]="type" (change)="destination=''"><option>INGRESO</option><option>GASTO</option><option>APORTE</option></select>
+<select name="origin" required [(ngModel)]="origin"><option value="">Cartera</option>@for(r of wallets;track r.id){<option [value]="r.id">{{r.nombre}}</option>}</select>
+@if(type!=='INGRESO'){<select name="destination" [required]="type==='APORTE'" [(ngModel)]="destination"><option value="">{{type==='GASTO'?'Sin presupuesto':'Selecciona meta'}}</option>@for(r of targets;track r.id){<option [value]="r.id">{{r.nombre}}</option>}</select>}
+<input name="amount" type="number" required min=".01" step=".01" [(ngModel)]="amount" placeholder="Monto"><input name="description" [(ngModel)]="description" placeholder="Descripción"><button class="accent">Registrar</button></form>}
+@for(m of group.movimientos;track m.id){<div class="line"><div>{{m.descripcion}} · {{m.cartera}}<small>{{m.fecha|date:'dd/MM HH:mm'}} · {{m.autor}}</small></div>{{m.tipo}} {{m.monto}}</div>}@empty{Sin operaciones compartidas.}</section>}
+</fieldset>
