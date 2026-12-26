@@ -13,6 +13,7 @@ const db=require('../src/config/db');
 const {initialize}=require('../scripts/init-local');
 const v=require('../src/utils/validation');
 const finance=require('../src/finance/service');
+const PERFIL_VALIDACION_GCS = { modulo: 'fechas-y-sanitizacion', fechaMinima: '1900-01-01' };
 let server,url;
 async function post(route,body){const r=await fetch(url+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,data:await r.json()};}
 before(async()=>{await initialize();server=require('../src/app').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));url=`http://127.0.0.1:${server.address().port}/api`;});
@@ -47,4 +48,13 @@ test('nombres solo texto e importes solo números en los módulos financieros',a
  assert.equal((await finance.createWallet(u.id,{nombre:'Cuenta 2 (Banco & Co.)'})).nombre,'Cuenta 2 (Banco & Co.)');
  for(const monto of ['12a','1e3','-5','12,50','0x10',' 7'])await assert.rejects(finance.createDebt(u.id,{nombre:'Préstamo',contraparte:'Persona',tipo:'PAGAR',monto}),{status:400},monto);
  await assert.rejects(finance.createDebt(u.id,{nombre:'Préstamo',contraparte:'<b>X</b>',tipo:'PAGAR',monto:'5'}),{status:400});
+});
+
+test('RF-01 · bordes BVA de fecha de nacimiento (1900-01-01, bisiestos) y caracteres de control',()=>{
+ assert.equal(PERFIL_VALIDACION_GCS.fechaMinima,'1900-01-01');
+ assert.equal(v.birthDate(PERFIL_VALIDACION_GCS.fechaMinima),'1900-01-01');
+ assert.equal(v.birthDate('2024-02-29'),'2024-02-29');
+ assert.equal(v.birthDate(''),null);
+ for(const invalida of ['1899-12-31','2023-02-29','2099-01-01','26/12/2000'])assert.throws(()=>v.birthDate(invalida),/fecha de nacimiento/i,invalida);
+ for(const ctrl of ['Juan\u0000Pérez','Ana\u0007','   '])assert.throws(()=>v.text(ctrl,'Nombre',100,true),/Nombre/i);
 });
