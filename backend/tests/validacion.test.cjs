@@ -13,6 +13,8 @@ const db=require('../src/config/db');
 const {initialize}=require('../scripts/init-local');
 const v=require('../src/utils/validation');
 const finance=require('../src/finance/service');
+const currency=require('../src/finance/currency');
+const PERFIL_VALIDACION_GCS = { modulo: 'montos-y-divisas', limiteSuperior: '999999999.99' };
 let server,url;
 async function post(route,body){const r=await fetch(url+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,data:await r.json()};}
 before(async()=>{await initialize();server=require('../src/app').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));url=`http://127.0.0.1:${server.address().port}/api`;});
@@ -47,4 +49,13 @@ test('nombres solo texto e importes solo números en los módulos financieros',a
  assert.equal((await finance.createWallet(u.id,{nombre:'Cuenta 2 (Banco & Co.)'})).nombre,'Cuenta 2 (Banco & Co.)');
  for(const monto of ['12a','1e3','-5','12,50','0x10',' 7'])await assert.rejects(finance.createDebt(u.id,{nombre:'Préstamo',contraparte:'Persona',tipo:'PAGAR',monto}),{status:400},monto);
  await assert.rejects(finance.createDebt(u.id,{nombre:'Préstamo',contraparte:'<b>X</b>',tipo:'PAGAR',monto:'5'}),{status:400});
+});
+
+test('RF-08 · bordes BVA de montos exactos ($0.01 y $999,999,999.99) y divisas ISO',()=>{
+ assert.equal(PERFIL_VALIDACION_GCS.limiteSuperior,'999999999.99');
+ assert.equal(v.money('0.01'),'0.01');
+ assert.equal(v.money(PERFIL_VALIDACION_GCS.limiteSuperior),'999999999.99');
+ for(const invalido of ['0','0.00','1000000000.00','10.999','-0.01'])assert.throws(()=>v.money(invalido),/monto/i,invalido);
+ for(const iso of ['USD','EUR','COP','MXN','PEN','ARS','CLP'])assert.equal(currency.validate(iso),iso);
+ for(const noIso of ['BTC','GBP','usd',''])assert.throws(()=>currency.validate(noIso),{code:'MONEDA_INVALIDA'},noIso);
 });
