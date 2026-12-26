@@ -1,0 +1,166 @@
+{
+  "metadatos": {
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 5 — Modelado, Verificación Formal e Incidente Contradictorio",
+    "responsable": "Steven Sebastián González Gualotuña",
+    "correo": "sgonzalez7@utmachala.edu.ec",
+    "fecha_iso": "2026-12-26T22:25:02.231Z",
+    "herramienta": "Verificador exhaustivo BFS en Node.js (scripts/fase5_verificacion_formal.cjs)"
+  },
+  "resumen_exploracion": {
+    "v1_defectuoso": {
+      "estados_explorados": 60,
+      "transiciones_exploradas": 660,
+      "violaciones_totales": 12,
+      "contraejemplo_encontrado": true
+    },
+    "v2_corregido": {
+      "estados_explorados": 48,
+      "transiciones_exploradas": 528,
+      "transiciones_con_mutacion": 136,
+      "transiciones_rechazadas_por_guarda": 208,
+      "violaciones_totales": 0,
+      "estados_deadlock": 0,
+      "liveness": {
+        "estados_en_proceso": 12,
+        "resueltos_en_camino_finito": 12
+      },
+      "recuperabilidad": {
+        "estados_evaluados": 24,
+        "recuperables": 24
+      }
+    },
+    "backend_empirical_exit_code": 0,
+    "sonda_contraejemplo_real": {
+      "envio_inicial_60": {
+        "status": 200,
+        "repetido": false
+      },
+      "reintento_identico_60": {
+        "status": 200,
+        "repetido": true
+      },
+      "contraejemplo_v1_40": {
+        "status": 409,
+        "code": "IDEMPOTENCIA_CONFLICTO",
+        "message": "La clave ya fue usada con otros datos."
+      },
+      "saldos_finales": [
+        {
+          "nombre": "OrigSonda",
+          "saldo_actual": "40.00"
+        },
+        {
+          "nombre": "DestSonda",
+          "saldo_actual": "60.00"
+        }
+      ]
+    }
+  },
+  "propiedades": [
+    {
+      "id": "VER-01",
+      "propiedad": "Unicidad de efecto contable bajo clave de idempotencia",
+      "requisito": "RF-06",
+      "categoria": "Invariante",
+      "formula_logica": "∀s ∈ S_alc: tx_count_k(s) ≤ 1",
+      "resultado_v1": "VIOLADO (12 estados infractores)",
+      "resultado_v2": "CUMPLIDO (0 violaciones en 48 estados)",
+      "contraejemplo_v1": "ENVIAR_TX_60 → CONFIRMAR_COMMIT_60 → REINTENTAR_HUELLA_DISTINTA_40 (saldo_o: 10000→4000→0, tx_count_k: 2)",
+      "evidencia_backend": "FORMAL-01 (HTTP 409 IDEMPOTENCIA_CONFLICTO)",
+      "dictamen_v1": "NO CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    },
+    {
+      "id": "VER-02",
+      "propiedad": "No negatividad y conservación de saldo homodivisa",
+      "requisito": "RF-05",
+      "categoria": "Invariante",
+      "formula_logica": "∀s ∈ S_alc: saldo_o(s) ≥ 0 ∧ saldo_d(s) ≥ 0 ∧ saldo_o(s) + saldo_d(s) = 10000",
+      "resultado_v1": "CUMPLIDO (0 violaciones)",
+      "resultado_v2": "CUMPLIDO (0 violaciones en 48 estados)",
+      "contraejemplo_v1": null,
+      "evidencia_backend": "FORMAL-02 (sobregiro 409 SALDO_INSUFICIENTE; concurrencia [200, 409])",
+      "dictamen_v1": "CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    },
+    {
+      "id": "VER-03",
+      "propiedad": "Inmutabilidad contable bajo rol AUDITOR",
+      "requisito": "RF-02",
+      "categoria": "Safety",
+      "formula_logica": "∀(s, e, s'): (rol(s) = AUDITOR ∧ e ∈ Escrituras) → (s' = s ∧ rechazo = 403)",
+      "resultado_v1": "CUMPLIDO (0 violaciones)",
+      "resultado_v2": "CUMPLIDO (0 violaciones en 528 transiciones)",
+      "contraejemplo_v1": null,
+      "evidencia_backend": "FORMAL-03 (HTTP 403 AUDITOR_READ_ONLY, saldos intactos)",
+      "dictamen_v1": "CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    },
+    {
+      "id": "VER-04",
+      "propiedad": "Bloqueo de mutaciones con sesión revocada",
+      "requisito": "RF-01",
+      "categoria": "Safety",
+      "formula_logica": "∀(s, e, s'): (token_v(s) < user_v(s) ∧ e ∈ Escrituras) → (s' = s ∧ rechazo = 401)",
+      "resultado_v1": "CUMPLIDO (0 violaciones)",
+      "resultado_v2": "CUMPLIDO (0 violaciones en 528 transiciones)",
+      "contraejemplo_v1": null,
+      "evidencia_backend": "FORMAL-04 (access y refresh previos → HTTP 401 tras logout)",
+      "dictamen_v1": "CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    },
+    {
+      "id": "VER-05",
+      "propiedad": "Quórum mínimo de administradores activos",
+      "requisito": "RF-03",
+      "categoria": "Invariante",
+      "formula_logica": "∀s ∈ S_alc: admins(s) ≥ 1",
+      "resultado_v1": "CUMPLIDO (0 violaciones)",
+      "resultado_v2": "CUMPLIDO (0 violaciones en 48 estados)",
+      "contraejemplo_v1": null,
+      "evidencia_backend": "FORMAL-05 (degradar último admin a AUDITOR/USUARIO → HTTP 409)",
+      "dictamen_v1": "CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    },
+    {
+      "id": "VER-06",
+      "propiedad": "Atomicidad contable ante fallo pre-commit",
+      "requisito": "RNF-03",
+      "categoria": "Safety",
+      "formula_logica": "∀(s, FALLO_PRE_COMMIT, s'): req_state(s)=EN_PROCESO → (saldo'=saldo ∧ tx_count_k'=tx_count_k)",
+      "resultado_v1": "CUMPLIDO (0 violaciones)",
+      "resultado_v2": "CUMPLIDO (0 violaciones en 528 transiciones)",
+      "contraejemplo_v1": null,
+      "evidencia_backend": "FORMAL-06 (rollback exacto en mc.transfer, 0 efectos parciales)",
+      "dictamen_v1": "CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    },
+    {
+      "id": "VER-07",
+      "propiedad": "Progreso sin bloqueo desde solicitudes en proceso",
+      "requisito": "RF-06",
+      "categoria": "Liveness",
+      "formula_logica": "∀s ∈ S_alc: req_state(s) = EN_PROCESO → ◇(req_state ∈ {COMPLETADA, RECHAZADA})",
+      "resultado_v1": "CUMPLIDO (12/12)",
+      "resultado_v2": "CUMPLIDO (12/12, 0 deadlocks)",
+      "contraejemplo_v1": null,
+      "evidencia_backend": "FORMAL-01 (operación finaliza en COMPLETADA o 409 sin bloqueo)",
+      "dictamen_v1": "CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    },
+    {
+      "id": "VER-08",
+      "propiedad": "Recuperabilidad post-fallo y completitud determinista de guardas",
+      "requisito": "RNF-12",
+      "categoria": "Liveness",
+      "formula_logica": "∀s ∈ S_alc, ∀e ∈ Σ: definida(Δ(s,e)) ∧ (estado_recuperable(s) → ◇estado_operativo)",
+      "resultado_v1": "CUMPLIDO (28/28)",
+      "resultado_v2": "CUMPLIDO (24/24, 0 indefinidas)",
+      "contraejemplo_v1": null,
+      "evidencia_backend": "FORMAL-06 (reintento limpio exitoso tras excepción pre-commit)",
+      "dictamen_v1": "CUMPLE",
+      "dictamen_v2": "CUMPLE"
+    }
+  ]
+}

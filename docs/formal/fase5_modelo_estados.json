@@ -1,0 +1,258 @@
+{
+  "metadatos": {
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 5 — Modelo Formal de Estados y Transiciones",
+    "responsable": "Steven Sebastián González Gualotuña",
+    "correo": "sgonzalez7@utmachala.edu.ec",
+    "fecha_iso": "2026-12-26T22:25:02.231Z"
+  },
+  "tupla_estado": [
+    "rol",
+    "token_v",
+    "user_v",
+    "admins",
+    "saldo_o (centavos)",
+    "saldo_d (centavos)",
+    "req_state",
+    "req_hash",
+    "tx_count_k"
+  ],
+  "estado_inicial": {
+    "rol": "USUARIO",
+    "token_v": 0,
+    "user_v": 0,
+    "admins": 1,
+    "saldo_o": 10000,
+    "saldo_d": 0,
+    "req_state": "INEXISTENTE",
+    "req_hash": "NONE",
+    "tx_count_k": 0
+  },
+  "eventos": [
+    "ENVIAR_TX_60",
+    "CONFIRMAR_COMMIT_60",
+    "FALLO_PRE_COMMIT",
+    "REINTENTAR_MISMA_HUELLA_60",
+    "REINTENTAR_HUELLA_DISTINTA_40",
+    "INTENTAR_SOBREGIRO_80",
+    "PROMOVER_SEGUNDO_ADMIN",
+    "CAMBIAR_ACTOR_A_AUDITOR",
+    "DEGRADAR_ULTIMO_ADMIN",
+    "REVOCAR_SESION_LOGOUT",
+    "REAUTENTICAR_SESION"
+  ],
+  "tabla_transiciones": [
+    {
+      "origen": "req_state ∈ {INEXISTENTE, RECHAZADA}",
+      "evento": "ENVIAR_TX_60",
+      "guarda": "token_v=user_v ∧ rol≠AUDITOR ∧ saldo_o≥6000",
+      "destino": "req_state=EN_PROCESO, req_hash=H60"
+    },
+    {
+      "origen": "req_state=EN_PROCESO",
+      "evento": "CONFIRMAR_COMMIT_60",
+      "guarda": "saldo_o≥6000",
+      "destino": "saldo_o-=6000, saldo_d+=6000, req_state=COMPLETADA, tx_count_k+=1"
+    },
+    {
+      "origen": "req_state=EN_PROCESO",
+      "evento": "FALLO_PRE_COMMIT",
+      "guarda": "excepción antes de COMMIT",
+      "destino": "ROLLBACK: req_state=RECHAZADA, req_hash=NONE (saldos intactos)"
+    },
+    {
+      "origen": "req_state=COMPLETADA, req_hash=H60",
+      "evento": "REINTENTAR_MISMA_HUELLA_60",
+      "guarda": "token_v=user_v ∧ rol≠AUDITOR ∧ hash=H60",
+      "destino": "sin cambio (REPLAY 200 repetido:true)"
+    },
+    {
+      "origen": "req_state=COMPLETADA, req_hash=H60",
+      "evento": "REINTENTAR_HUELLA_DISTINTA_40 [v1 DEFECTUOSO]",
+      "guarda": "omite comparación de huella (R1-v1 contradictoria)",
+      "destino": "VIOLACIÓN: saldo_o-=4000, saldo_d+=4000, tx_count_k=2"
+    },
+    {
+      "origen": "req_state=COMPLETADA, req_hash=H60",
+      "evento": "REINTENTAR_HUELLA_DISTINTA_40 [v2 CORREGIDO]",
+      "guarda": "hash≠H60",
+      "destino": "sin cambio (REJECT 409 IDEMPOTENCIA_CONFLICTO)"
+    },
+    {
+      "origen": "saldo_o < 8000",
+      "evento": "INTENTAR_SOBREGIRO_80",
+      "guarda": "saldo_o<8000",
+      "destino": "sin cambio (REJECT 409 SALDO_INSUFICIENTE)"
+    },
+    {
+      "origen": "rol=USUARIO",
+      "evento": "CAMBIAR_ACTOR_A_AUDITOR",
+      "guarda": "autorizado por ADMIN",
+      "destino": "rol=AUDITOR (todas las escrituras → 403)"
+    },
+    {
+      "origen": "admins=1",
+      "evento": "DEGRADAR_ULTIMO_ADMIN",
+      "guarda": "G4: admins>1 (falsa)",
+      "destino": "sin cambio (REJECT 409 LAST_ADMIN)"
+    },
+    {
+      "origen": "admins=2",
+      "evento": "DEGRADAR_ULTIMO_ADMIN",
+      "guarda": "G4: admins>1 (verdadera)",
+      "destino": "admins=1 (ALLOW 200)"
+    },
+    {
+      "origen": "token_v=user_v=0",
+      "evento": "REVOCAR_SESION_LOGOUT",
+      "guarda": "token_v=user_v",
+      "destino": "user_v=1 (escrituras previas → 401)"
+    },
+    {
+      "origen": "token_v<user_v",
+      "evento": "REAUTENTICAR_SESION",
+      "guarda": "token_v<user_v",
+      "destino": "token_v=user_v (ALLOW 200)"
+    }
+  ],
+  "diagrama_mermaid_referencia": "stateDiagram-v2\n  [*] --> INEXISTENTE\n  INEXISTENTE --> EN_PROCESO : ENVIAR_TX_60 [sesionOk ∧ rol!=AUDITOR ∧ saldo>=6000]\n  EN_PROCESO --> COMPLETADA : CONFIRMAR_COMMIT_60 [saldo_o-=6000, saldo_d+=6000, tx_k=1]\n  EN_PROCESO --> RECHAZADA : FALLO_PRE_COMMIT [ROLLBACK atómico]\n  RECHAZADA --> EN_PROCESO : ENVIAR_TX_60 [reintento limpio]\n  COMPLETADA --> COMPLETADA : REINTENTAR_MISMA_HUELLA_60 [200 repetido=true]\n  COMPLETADA --> COMPLETADA : REINTENTAR_HUELLA_DISTINTA_40 [v2: 409 IDEMPOTENCIA_CONFLICTO]",
+  "incidente_contradictorio": {
+    "descripcion": "Conflicto entre permitir reintentar una clave de idempotencia k ya completada con un monto distinto ($40.00 tras $60.00) y el invariante formal de unicidad de efecto contable (tx_count_k <= 1).",
+    "contraejemplo_v1": {
+      "propiedad_violada": "VER-01",
+      "motivo": "tx_count_k=2 > 1 (doble débito bajo misma clave k)",
+      "longitud_pasos": 3,
+      "pasos": [
+        {
+          "from": "USUARIO|0|0|1|10000|0|INEXISTENTE|NONE|0",
+          "event": "ENVIAR_TX_60",
+          "guard": "req_state == INEXISTENTE && saldo_o >= 6000",
+          "result": "ALLOW_LOCK_ACQUIRED",
+          "to": "USUARIO|0|0|1|10000|0|EN_PROCESO|H60|0",
+          "saldo_o": 10000,
+          "saldo_d": 0,
+          "tx_count_k": 0,
+          "from_saldo_o": 10000
+        },
+        {
+          "from": "USUARIO|0|0|1|10000|0|EN_PROCESO|H60|0",
+          "event": "CONFIRMAR_COMMIT_60",
+          "guard": "req_state == EN_PROCESO && saldo_o >= 6000",
+          "result": "ALLOW_COMMIT_200",
+          "to": "USUARIO|0|0|1|4000|6000|COMPLETADA|H60|1",
+          "saldo_o": 4000,
+          "saldo_d": 6000,
+          "tx_count_k": 1,
+          "from_saldo_o": 10000
+        },
+        {
+          "from": "USUARIO|0|0|1|4000|6000|COMPLETADA|H60|1",
+          "event": "REINTENTAR_HUELLA_DISTINTA_40",
+          "guard": "DEFECTO_R1_V1: omite comparación de huella",
+          "result": "ALLOW_DEFECTIVE_DOUBLE_DEBIT",
+          "to": "USUARIO|0|0|1|0|10000|COMPLETADA|H60|2",
+          "saldo_o": 0,
+          "saldo_d": 10000,
+          "tx_count_k": 2,
+          "from_saldo_o": 4000
+        }
+      ]
+    },
+    "resolucion_v2": "Se impone comparación estricta de huella SHA-256 / solicitud canónica en operation.js y multicurrency.js: misma huella retorna replay 200 sin efecto contable; distinta huella rechaza con HTTP 409 IDEMPOTENCIA_CONFLICTO."
+  },
+  "resultados_bfs": {
+    "v1_defectuoso": {
+      "mode": "v1_defectuoso",
+      "estados_explorados": 60,
+      "transiciones_exploradas": 660,
+      "transiciones_con_mutacion": 166,
+      "transiciones_rechazadas_por_guarda": 258,
+      "invariantes_base_s0_ok": true,
+      "violaciones": {
+        "VER-01": 12,
+        "VER-02": 0,
+        "VER-05": 0,
+        "VER-03_auditor_write": 0,
+        "VER-04_revoked_session_write": 0,
+        "VER-06_atomic_rollback": 0,
+        "completeness_failures": 0,
+        "deadlock_states": 0
+      },
+      "liveness": {
+        "estados_en_proceso": 12,
+        "resueltos_en_camino_finito": 12
+      },
+      "recuperabilidad": {
+        "estados_evaluados": 28,
+        "recuperables": 28
+      },
+      "contraejemplo": {
+        "propiedad_violada": "VER-01",
+        "motivo": "tx_count_k=2 > 1 (doble débito bajo misma clave k)",
+        "longitud_pasos": 3,
+        "pasos": [
+          {
+            "from": "USUARIO|0|0|1|10000|0|INEXISTENTE|NONE|0",
+            "event": "ENVIAR_TX_60",
+            "guard": "req_state == INEXISTENTE && saldo_o >= 6000",
+            "result": "ALLOW_LOCK_ACQUIRED",
+            "to": "USUARIO|0|0|1|10000|0|EN_PROCESO|H60|0",
+            "saldo_o": 10000,
+            "saldo_d": 0,
+            "tx_count_k": 0,
+            "from_saldo_o": 10000
+          },
+          {
+            "from": "USUARIO|0|0|1|10000|0|EN_PROCESO|H60|0",
+            "event": "CONFIRMAR_COMMIT_60",
+            "guard": "req_state == EN_PROCESO && saldo_o >= 6000",
+            "result": "ALLOW_COMMIT_200",
+            "to": "USUARIO|0|0|1|4000|6000|COMPLETADA|H60|1",
+            "saldo_o": 4000,
+            "saldo_d": 6000,
+            "tx_count_k": 1,
+            "from_saldo_o": 10000
+          },
+          {
+            "from": "USUARIO|0|0|1|4000|6000|COMPLETADA|H60|1",
+            "event": "REINTENTAR_HUELLA_DISTINTA_40",
+            "guard": "DEFECTO_R1_V1: omite comparación de huella",
+            "result": "ALLOW_DEFECTIVE_DOUBLE_DEBIT",
+            "to": "USUARIO|0|0|1|0|10000|COMPLETADA|H60|2",
+            "saldo_o": 0,
+            "saldo_d": 10000,
+            "tx_count_k": 2,
+            "from_saldo_o": 4000
+          }
+        ]
+      }
+    },
+    "v2_corregido": {
+      "mode": "v2_corregido",
+      "estados_explorados": 48,
+      "transiciones_exploradas": 528,
+      "transiciones_con_mutacion": 136,
+      "transiciones_rechazadas_por_guarda": 208,
+      "invariantes_base_s0_ok": true,
+      "violaciones": {
+        "VER-01": 0,
+        "VER-02": 0,
+        "VER-05": 0,
+        "VER-03_auditor_write": 0,
+        "VER-04_revoked_session_write": 0,
+        "VER-06_atomic_rollback": 0,
+        "completeness_failures": 0,
+        "deadlock_states": 0
+      },
+      "liveness": {
+        "estados_en_proceso": 12,
+        "resueltos_en_camino_finito": 12
+      },
+      "recuperabilidad": {
+        "estados_evaluados": 24,
+        "recuperables": 24
+      },
+      "contraejemplo": null
+    }
+  }
+}

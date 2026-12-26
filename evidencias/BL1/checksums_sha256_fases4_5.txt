@@ -1,0 +1,16 @@
+SHA-256 CHECKSUMS — PASO 3: FASES 4 Y 5 SOBRE LÍNEA BASE 1 (v2.0.0-BL1)
+Generado: 2026-12-26T22:26:46.145Z
+Algoritmo: SHA-256 (crypto.createHash('sha256'), Node.js v25.9.0)
+
+SHA256                                                           | BYTES      | RUTA
+-------------------------------------------------------------------------------------------------------------------
+52737ccd961f57d08c9f4e79d1c65d72c029ed620af1dc5169b8dcae4738b8f9 |      21666 | docs/formal/fase4_especificacion_formal.json
+b7993c1fcde43717e7a24a6cc3bf09a07d0becbaf591de2d842cc5b1411768e8 |      10313 | docs/formal/fase4_especificacion_formal.txt
+8220d24b5d5a575d3f986d3d92e22974fd76037eabf119d58d3e0258c45bf530 |       8960 | docs/formal/fase5_modelo_estados.json
+398ed009e2b9f452e4ed2f7e222493e330ccd4ea18842b3cd97294d4841ead30 |      38460 | scripts/fase5_verificacion_formal.cjs
+ae9d3895b7db5166a22ac99f604eba49f9801ab13161b0d10c9916a42a229f17 |      11115 | backend/tests/formal-invariants.test.cjs
+cdd90d2529753b97a071b916cca698e5552e89da94e5196dea43cc165ad66f19 |       3586 | evidencias/BL1/fase5_verificacion_ejecucion.txt
+15d9678037e06f18dfea50b9a9d4370d4b4a8efdb93abef68b5bd8a6df9fd82e |       6347 | evidencias/BL1/fase5_matriz_verificacion.json
+99703f9bab638009e7015654d0731dd1cf8f40ccbefe7957cb266a9154b682c1 |       5510 | evidencias/BL1/fase5_trazas.csv
+
+Total artefactos verificados: 8/8 (faltantes: 0)

@@ -1,0 +1,69 @@
+================================================================================
+FASE 5 — EJECUCIÓN DEL VERIFICADOR FORMAL DE ESTADOS (BFS) Y PRUEBA EMPÍRICA
+Línea Base : v2.0.0-BL1
+Fecha ISO  : 2026-12-26T22:25:02.231Z
+Responsable: Steven Sebastián González Gualotuña (sgonzalez7@utmachala.edu.ec)
+================================================================================
+
+1) MODELO v1 (ESPECIFICACIÓN DEFECTUOSA CON INCIDENTE CONTRADICTORIO)
+   Estados explorados                : 60
+   Transiciones exploradas           : 660
+   Caso base s0 válido               : true
+   Violaciones VER-01 (idempotencia) : 12
+   Violaciones VER-02 (conservación) : 0
+   Violaciones VER-05 (quórum admin) : 0
+   Contraejemplo mínimo (3 pasos) : tx_count_k=2 > 1 (doble débito bajo misma clave k)
+     Paso 1: ENVIAR_TX_60 [ALLOW_LOCK_ACQUIRED] -> saldo_o=10000, saldo_d=0, tx_count_k=0
+     Paso 2: CONFIRMAR_COMMIT_60 [ALLOW_COMMIT_200] -> saldo_o=4000, saldo_d=6000, tx_count_k=1
+     Paso 3: REINTENTAR_HUELLA_DISTINTA_40 [ALLOW_DEFECTIVE_DOUBLE_DEBIT] -> saldo_o=0, saldo_d=10000, tx_count_k=2
+
+2) MODELO v2 (ESPECIFICACIÓN CORREGIDA ALINEADA CON EL BACKEND REAL)
+   Estados explorados                : 48
+   Transiciones exploradas           : 528
+   Transiciones con mutación         : 136
+   Transiciones rechazadas por guarda: 208
+   Caso base s0 válido               : true
+   Violaciones VER-01 (idempotencia) : 0
+   Violaciones VER-02 (conservación) : 0
+   Violaciones VER-03 (AUDITOR r/o)  : 0
+   Violaciones VER-04 (sesión revoc.): 0
+   Violaciones VER-05 (quórum admin) : 0
+   Violaciones VER-06 (atomicidad)   : 0
+   Fallos de completitud (Δ indef.)  : 0
+   Estados sin salida (deadlock)     : 0
+   Liveness VER-07 (EN_PROCESO)      : 12/12
+   Recuperabilidad VER-08            : 24/24
+
+3) SONDA HTTP EN VIVO DEL CONTRAEJEMPLO CONTRA EXPRESS + PGLITE
+   Envío inicial $60.00 (k='sonda_k_01')   : HTTP 200 (repetido=false)
+   Reintento idéntico $60.00               : HTTP 200 (repetido=true)
+   Contraejemplo v1 $40.00 (misma clave k) : HTTP 409 (IDEMPOTENCIA_CONFLICTO) — "La clave ya fue usada con otros datos."
+   Saldos finales SQL                      : [{"nombre":"OrigSonda","saldo_actual":"40.00"},{"nombre":"DestSonda","saldo_actual":"60.00"}]
+
+4) EJECUCIÓN REAL DE backend/tests/formal-invariants.test.cjs
+   ExitCode: 0
+--- STDOUT ---
+2026-12-26T22:25:37.609Z Movimiento registrado por usuario 1: tipo=INGRESO, monto=10. 
+2026-12-26T22:25:37.669Z Movimiento registrado por usuario 1: tipo=GASTO, monto=10. 
+✔ FORMAL-01 (RF-06): Contraejemplo del incidente contradictorio bloqueado con 409 e idempotencia exacta (15794.7745ms)
+✔ FORMAL-02 (RF-05): Invariante de no negatividad y conservación patrimonial ante sobregiro y concurrencia (102.3615ms)
+✔ FORMAL-03 (RF-02): Propiedad Safety de inmutabilidad bajo rol AUDITOR (21.6091ms)
+2026-12-26T22:25:37.911Z Login exitoso: usuario 1 [correo] 
+✔ FORMAL-04 (RF-01): Propiedad Safety de no-resurrección tras RevocarSesionGlobal (162.3631ms)
+2026-12-26T22:25:37.985Z Error al actualizar usuario: 
+2026-12-26T22:25:37.987Z PUT /api/usuarios/2 - 409 ERROR
+2026-12-26T22:25:38.000Z Error al actualizar usuario: 
+2026-12-26T22:25:38.001Z PUT /api/usuarios/2 - 409 ERROR
+✔ FORMAL-05 (RF-03): Invariante de quórum administrativo (admins_activos >= 1) (37.1745ms)
+✔ FORMAL-06 (RNF-03): Propiedad Safety de atomicidad ante excepción pre-commit (70.8376ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17240.4439
+
+--- STDERR ---
+
