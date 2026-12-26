@@ -7,7 +7,7 @@
     "start": "node index.js",
     "dev": "node --watch index.js",
     "db:init": "node scripts/init-local.js",
-    "test": "node --test tests/*.test.js tests/*.test.cjs"
+    "test": "node --test --test-concurrency=2 tests/*.test.js tests/*.test.cjs"
   },
   "author": "",
   "license": "ISC",
