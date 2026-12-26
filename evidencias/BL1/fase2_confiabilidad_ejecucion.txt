@@ -1,0 +1,36 @@
+[2026-12-26T21:46:40.407Z] =========================================================================
+[2026-12-26T21:46:40.413Z] FASE 2 — CONFIABILIDAD, TOLERANCIA A FALLOS Y PERFIL OPERACIONAL
+[2026-12-26T21:46:40.414Z] Línea base: v2.0.0-BL1 | Responsable: Pablo Fernando Jara Vinueza (pjara9@utmachala.edu.ec)
+[2026-12-26T21:46:40.415Z] Node.js: v25.9.0 | OS: win32 10.0.26300
+[2026-12-26T21:46:40.415Z] PGlite temporal en disco: C:\Users\ironm\AppData\Local\Temp\af_bl1_fase2_25964
+[2026-12-26T21:46:40.415Z] Endpoint local: http://127.0.0.1:1120
+[2026-12-26T21:46:40.415Z] =========================================================================
+[2026-12-26T21:47:06.637Z] Worker #1 iniciado (PID=26772). Seed listo: userId=1, saldo_inicial=$6000.00 USD.
+[2026-12-26T21:47:09.096Z] [REL-01] Fin ventana operativa ciclo 1 (40 ops, 2457.34 ms). Saldo pre-caída: $6004.00. Induciendo caída de proceso PID=26772...
+[2026-12-26T21:47:09.436Z] [REL-01] Fallo real observado: TypeError: fetch failed (ECONNREFUSED) | lock_huérfano_retirado=true
+[2026-12-26T21:47:24.214Z] [REL-01] Recuperado en frío (PID=11900, intentos=1, 15118.24 ms). Saldo persistido intacto: $6004.00.
+[2026-12-26T21:47:27.512Z] [REL-02] Fin ventana operativa ciclo 2 (40 ops, 3296.62 ms). Activando ventana HTTP 503...
+[2026-12-26T21:47:27.523Z] [REL-02] Fallo real observado: HTTP 503 (SERVICE_UNAVAILABLE) en 2.93 ms.
+[2026-12-26T21:47:27.605Z] [REL-02] Servicio restaurado (health=200, panel=200, 68.92 ms). Saldo íntegro: $6008.00.
+[2026-12-26T21:47:29.324Z] [REL-03] Fin ventana operativa ciclo 3 (40 ops, 1719.12 ms). Induciendo latencia 600 ms vs AbortSignal.timeout(300)...
+[2026-12-26T21:47:29.645Z] [REL-03] Timeout real observado en 316.55 ms: TimeoutError: The operation was aborted due to timeout
+[2026-12-26T21:47:29.723Z] [REL-03] Latencia normalizada (HTTP 200 en 55.53 ms, rec_total=380.97 ms). Saldo íntegro: $6012.00.
+[2026-12-26T21:47:31.375Z] [REL-04] Fin ventana operativa ciclo 4 (40 ops, 1651.54 ms). Induciendo excepción transaccional pre-commit en mc.transfer...
+[2026-12-26T21:47:31.444Z] [REL-04] Excepción pre-commit capturada: "EXCEPCION_TRANSACCIONAL_PRE_COMMIT". Atomicidad preservada (saldo=$6016.00, movs=53).
+[2026-12-26T21:47:31.549Z] [REL-04] Recuperación idempotente verificada (1 sola aplicación de $25.00, r1.repetido=false, r2.repetido=true, confirmada=true, 174.08 ms).
+[2026-12-26T21:47:33.752Z] -------------------------------------------------------------------------
+[2026-12-26T21:47:33.752Z] RESUMEN FINAL DE MÉTRICAS (valores reales medidos):
+[2026-12-26T21:47:33.752Z]   Solicitudes HTTP totales:          173 (operacionales=160, setup/sondas=13)
+[2026-12-26T21:47:33.752Z]   Tiempo operativo total:            9124.63 ms (9.1246 s)
+[2026-12-26T21:47:33.752Z]   Tiempo recuperación total:         15742.203 ms (15.7422 s)
+[2026-12-26T21:47:33.753Z]   MTTF:                              2281.158 ms (2.2812 s)
+[2026-12-26T21:47:33.753Z]   MTTR:                              3935.551 ms (3.9356 s)
+[2026-12-26T21:47:33.753Z]   MTBF (MTTF + MTTR):                6216.708 ms (6.2167 s)
+[2026-12-26T21:47:33.753Z]   Disponibilidad operativa:          36.694%  [MTTF / (MTTF + MTTR)]
+[2026-12-26T21:47:33.753Z]   Disponibilidad (fórmula guía):     61.2347%  [MTBF / (MTBF + MTTR)]
+[2026-12-26T21:47:33.753Z]   Latencia HTTP P50 / P95 / Media:   48.195 ms / 122.927 ms / 56.259 ms (min=2.748, max=695.991)
+[2026-12-26T21:47:33.753Z]   Integridad contable SQL final:     EXACTA ($6016.00 USD == esperado $6016.00 USD)
+[2026-12-26T21:47:33.753Z]   Movimientos activos / Transfs.:    54 / 20 | Solicitudes idemp.: 52
+[2026-12-26T21:47:33.753Z]   Máx. casos por requisito:          2 (límite <= 2)
+[2026-12-26T21:47:33.753Z]   Carpeta temporal eliminada:        true
+[2026-12-26T21:47:33.753Z] =========================================================================

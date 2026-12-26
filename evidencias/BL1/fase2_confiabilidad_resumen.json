@@ -1,0 +1,314 @@
+{
+  "metadatos": {
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 2 — Confiabilidad, Tolerancia a Fallos y Perfil Operacional",
+    "responsable": "Pablo Fernando Jara Vinueza",
+    "correo": "pjara9@utmachala.edu.ec",
+    "inicio_iso": "2026-12-26T21:46:40.325Z",
+    "fin_iso": "2026-12-26T21:47:33.752Z",
+    "entorno": {
+      "node": "v25.9.0",
+      "plataforma": "win32 10.0.26300",
+      "motor_bd": "PGlite temporal en disco (real, aislada)",
+      "carpeta_temporal_eliminada": true,
+      "limite_global_api": "300 req / 15 min por instancia Express"
+    }
+  },
+  "resumen_ejecucion": {
+    "ciclos_operativos": 4,
+    "incidentes_inducidos": 4,
+    "solicitudes_http_totales": 173,
+    "solicitudes_operacionales": 160,
+    "solicitudes_setup_y_sondas": 13,
+    "tasa_exito_operacional_pct": 100,
+    "max_casos_por_requisito": 2,
+    "trazabilidad_requisitos": {
+      "RF-12": [
+        "OP-01"
+      ],
+      "RF-11": [
+        "OP-02"
+      ],
+      "RF-04": [
+        "OP-03"
+      ],
+      "RF-05": [
+        "OP-04"
+      ],
+      "RNF-04": [
+        "OP-05",
+        "REL-01"
+      ],
+      "RNF-05": [
+        "REL-02"
+      ],
+      "RNF-06": [
+        "REL-03"
+      ],
+      "RF-06": [
+        "REL-04"
+      ],
+      "RNF-12": [
+        "REL-04"
+      ]
+    }
+  },
+  "formulas": {
+    "MTTF": "sum(tiempo_operativo_ms) / n",
+    "MTTR": "sum(tiempo_recuperacion_ms) / n",
+    "MTBF": "MTTF + MTTR",
+    "disponibilidad_operativa_pct": "100 * (T_op_total / (T_op_total + T_rec_total)) == 100 * (MTTF / (MTTF + MTTR))",
+    "disponibilidad_formula_guia_pct": "100 * (MTBF / (MTBF + MTTR))",
+    "nota_metodologica": "En ingeniería de confiabilidad estacionaria (cuando MTBF = MTTF + MTTR en sistemas reparables), la disponibilidad real es A = MTTF / (MTTF + MTTR) = T_op / (T_op + T_rec). Cuando un texto define MTBF como el tiempo medio operativo entre fallos sucesivos (sin incluir MTTR), se escribe MTBF / (MTBF + MTTR). Se reportan ambos valores explícitamente para total rigor teórico y alineación con la guía de cátedra."
+  },
+  "metricas": {
+    "tiempo_operativo_total_ms": 9124.63,
+    "tiempo_operativo_total_s": 9.1246,
+    "tiempo_recuperacion_total_ms": 15742.203,
+    "tiempo_recuperacion_total_s": 15.7422,
+    "mttf_ms": 2281.158,
+    "mttf_s": 2.2812,
+    "mttr_ms": 3935.551,
+    "mttr_s": 3.9356,
+    "mtbf_ms": 6216.708,
+    "mtbf_s": 6.2167,
+    "disponibilidad_operativa_pct": 36.694,
+    "disponibilidad_formula_guia_pct": 61.2347,
+    "latencia_http_exitosa": {
+      "muestras": 160,
+      "min_ms": 2.748,
+      "p50_ms": 48.195,
+      "p95_ms": 122.927,
+      "media_ms": 56.259,
+      "max_ms": 695.991
+    }
+  },
+  "perfil_operacional": [
+    {
+      "id": "OP-01",
+      "nombre": "Consulta de panel multidivisa",
+      "metodo": "GET",
+      "ruta": "/api/finanzas/panel",
+      "requisito": "RF-12",
+      "criticidad": "ALTA",
+      "peso_teorico": 0.35,
+      "peso_observado": 0.35,
+      "desviacion_peso": 0,
+      "ejecuciones": 56,
+      "exitos": 56,
+      "fallos": 0,
+      "latencia_p50_ms": 57.268,
+      "latencia_p95_ms": 133.158,
+      "latencia_media_ms": 79.196
+    },
+    {
+      "id": "OP-02",
+      "nombre": "Consulta de carteras e historial",
+      "metodo": "GET",
+      "ruta": "/api/finanzas/carteras | /api/finanzas/historial",
+      "requisito": "RF-11",
+      "criticidad": "MEDIA",
+      "peso_teorico": 0.25,
+      "peso_observado": 0.25,
+      "desviacion_peso": 0,
+      "ejecuciones": 40,
+      "exitos": 40,
+      "fallos": 0,
+      "latencia_p50_ms": 12.64,
+      "latencia_p95_ms": 24.763,
+      "latencia_media_ms": 13.993
+    },
+    {
+      "id": "OP-03",
+      "nombre": "Registro idempotente de movimientos",
+      "metodo": "POST",
+      "ruta": "/api/movimientos",
+      "requisito": "RF-04",
+      "criticidad": "CRITICA",
+      "peso_teorico": 0.2,
+      "peso_observado": 0.2,
+      "desviacion_peso": 0,
+      "ejecuciones": 32,
+      "exitos": 32,
+      "fallos": 0,
+      "latencia_p50_ms": 47.651,
+      "latencia_p95_ms": 82.255,
+      "latencia_media_ms": 65.444
+    },
+    {
+      "id": "OP-04",
+      "nombre": "Transferencia interna idempotente",
+      "metodo": "POST",
+      "ruta": "/api/finanzas/transferencias",
+      "requisito": "RF-05",
+      "criticidad": "CRITICA",
+      "peso_teorico": 0.12,
+      "peso_observado": 0.1188,
+      "desviacion_peso": -0.0013,
+      "ejecuciones": 19,
+      "exitos": 19,
+      "fallos": 0,
+      "latencia_p50_ms": 54.436,
+      "latencia_p95_ms": 226.865,
+      "latencia_media_ms": 85.208
+    },
+    {
+      "id": "OP-05",
+      "nombre": "Presupuestos y salud operativa",
+      "metodo": "GET",
+      "ruta": "/api/finanzas/presupuestos | /api/health",
+      "requisito": "RNF-04",
+      "criticidad": "MEDIA",
+      "peso_teorico": 0.08,
+      "peso_observado": 0.0813,
+      "desviacion_peso": 0.0013,
+      "ejecuciones": 13,
+      "exitos": 13,
+      "fallos": 0,
+      "latencia_p50_ms": 12.034,
+      "latencia_p95_ms": 180.883,
+      "latencia_media_ms": 22.586
+    }
+  ],
+  "incidentes": [
+    {
+      "incidente_id": "REL-01",
+      "requisito": "RNF-04",
+      "escenario": "Caída de proceso/puerto HTTP y reinicio en frío sobre PGlite persistida",
+      "inicio_operacion_iso": "2026-12-26T21:47:06.638Z",
+      "inicio_fallo_iso": "2026-12-26T21:47:09.096Z",
+      "fin_recuperacion_iso": "2026-12-26T21:47:24.214Z",
+      "tiempo_operativo_ms": 2457.342,
+      "tiempo_recuperacion_ms": 15118.238,
+      "ciclo_total_ms": 17575.58,
+      "cadena_error_defecto_fallo": {
+        "error": "Terminación abrupta (SIGTERM) del proceso servidor HTTP que libera el puerto TCP",
+        "defecto": "Ausencia de supervisión automática de proceso (restart policy) y archivo .asistente.lock residual en parada forzada",
+        "fallo": "TypeError: fetch failed (ECONNREFUSED)"
+      },
+      "integridad_datos": "INTACTA (pre=$6004.00, post=$6004.00, movs=15, txs=5)",
+      "detalles_tecnicos": {
+        "pid_caido": 26772,
+        "pid_recuperado": 11900,
+        "intentos_sondeo": 1,
+        "lock_huerfano_retirado": true,
+        "ops_ciclo": 40
+      }
+    },
+    {
+      "incidente_id": "REL-02",
+      "requisito": "RNF-05",
+      "escenario": "Indisponibilidad temporal de servicio (HTTP 503 Service Unavailable)",
+      "inicio_operacion_iso": "2026-12-26T21:47:24.215Z",
+      "inicio_fallo_iso": "2026-12-26T21:47:27.512Z",
+      "fin_recuperacion_iso": "2026-12-26T21:47:27.581Z",
+      "tiempo_operativo_ms": 3296.624,
+      "tiempo_recuperacion_ms": 68.918,
+      "ciclo_total_ms": 3365.542,
+      "cadena_error_defecto_fallo": {
+        "error": "Activación de ventana de mantenimiento/degradación que corta el despacho hacia /api/*",
+        "defecto": "Sin mecanismo de failover/réplica ni circuit breaker en el cliente para degradación elegante",
+        "fallo": "HTTP 503 SERVICE_UNAVAILABLE en GET /api/finanzas/panel (2.93 ms)"
+      },
+      "integridad_datos": "INTACTA (saldo=$6008.00, movs=28, txs=10)",
+      "detalles_tecnicos": {
+        "http_fallo": 503,
+        "latencia_fallo_ms": 2.932,
+        "http_health_recuperacion": 200,
+        "http_panel_recuperacion": 200,
+        "ops_ciclo": 40
+      }
+    },
+    {
+      "incidente_id": "REL-03",
+      "requisito": "RNF-06",
+      "escenario": "Saturación/latencia inducida (600 ms) y timeout real de cliente (300 ms)",
+      "inicio_operacion_iso": "2026-12-26T21:47:27.605Z",
+      "inicio_fallo_iso": "2026-12-26T21:47:29.324Z",
+      "fin_recuperacion_iso": "2026-12-26T21:47:29.705Z",
+      "tiempo_operativo_ms": 1719.119,
+      "tiempo_recuperacion_ms": 380.967,
+      "ciclo_total_ms": 2100.086,
+      "cadena_error_defecto_fallo": {
+        "error": "Retardo de 600 ms en la capa HTTP/servicio que supera el umbral de espera del cliente (300 ms)",
+        "defecto": "Ausencia de bulkhead/timeout server-side configurable por endpoint y política de backoff en el cliente",
+        "fallo": "TimeoutError: The operation was aborted due to timeout (316.55 ms)"
+      },
+      "integridad_datos": "INTACTA (saldo=$6012.00, movs=41, txs=15)",
+      "detalles_tecnicos": {
+        "retardo_inducido_ms": 600,
+        "timeout_cliente_ms": 300,
+        "tiempo_hasta_timeout_ms": 316.545,
+        "http_recuperacion": 200,
+        "latencia_recuperacion_ms": 55.535,
+        "ops_ciclo": 40
+      }
+    },
+    {
+      "incidente_id": "REL-04",
+      "requisito": "RF-06 / RNF-12",
+      "escenario": "Excepción transaccional antes de COMMIT con rollback atómico y reintento idempotente",
+      "inicio_operacion_iso": "2026-12-26T21:47:29.723Z",
+      "inicio_fallo_iso": "2026-12-26T21:47:31.375Z",
+      "fin_recuperacion_iso": "2026-12-26T21:47:31.549Z",
+      "tiempo_operativo_ms": 1651.545,
+      "tiempo_recuperacion_ms": 174.08,
+      "ciclo_total_ms": 1825.625,
+      "cadena_error_defecto_fallo": {
+        "error": "Excepción EXCEPCION_TRANSACCIONAL_PRE_COMMIT lanzada dentro de mc.transfer tras insertar movimiento y antes de COMMIT",
+        "defecto": "Riesgo de estado inconsistente o doble débito si la operación careciera de transacción ACID e Idempotency-Key",
+        "fallo": "Aborto transaccional (EXCEPCION_TRANSACCIONAL_PRE_COMMIT) revertido por ROLLBACK; confirmada=false antes del reintento"
+      },
+      "integridad_datos": "INTACTA (rollback_exacto=true, 1_aplicacion_de_25.00=true, total=$6016.00, movs=54, txs=20)",
+      "detalles_tecnicos": {
+        "clave_idempotencia": "rel04_tx_fault_25964_1798321651375",
+        "atomicidad_rollback": true,
+        "confirmada_pre_reintento": false,
+        "confirmada_post_reintento": true,
+        "reintento_1_repetido": false,
+        "reintento_2_repetido": true,
+        "principal_delta_cents": -2500,
+        "ahorros_delta_cents": 2500,
+        "ops_ciclo": 40
+      }
+    }
+  ],
+  "integridad_contable_final": {
+    "verificada": true,
+    "saldo_esperado_cents": 601600,
+    "saldo_esperado_usd": "6016.00",
+    "saldo_sql_cents": 601600,
+    "saldo_sql_usd": "6016.00",
+    "desfase_cents": 0,
+    "cuentas_finales": [
+      {
+        "id": 1,
+        "nombre": "Principal",
+        "moneda": "USD",
+        "saldo_actual": "4986.00",
+        "saldo_cents": 498600
+      },
+      {
+        "id": 2,
+        "nombre": "Ahorros",
+        "moneda": "USD",
+        "saldo_actual": "1030.00",
+        "saldo_cents": 103000
+      }
+    ],
+    "movimientos_activos": 54,
+    "transferencias": 20,
+    "solicitudes_idempotencia": 52,
+    "eventos_auditoria": 55
+  },
+  "interpretacion_impacto": {
+    "disponibilidad_y_perfil": "Los flujos de lectura crítica (OP-01 panel multidivisa 35% y OP-02 carteras/historial 25%) concentran el 60% del tráfico operacional y son los más sensibles a indisponibilidad HTTP (REL-02) y degradación de latencia (REL-03).",
+    "resiliencia_procesos": "El reinicio en frío sobre PGlite en disco (REL-01) domina el MTTR respecto a fallos de aplicación, demostrando que la persistencia ACID evita pérdida de datos pero evidencia la necesidad de supervisión de procesos en despliegue productivo (Render/PostgreSQL).",
+    "consistencia_transaccional": "La combinación de transacciones SQL (ROLLBACK automático en REL-04), bloqueos por usuario/cartera y claves de idempotencia (solicitudes + fin_transferencias) garantiza exactamente una aplicación contable al centavo incluso ante excepciones pre-commit y reintentos duplicados.",
+    "recomendaciones_bl2": [
+      "Configurar política de reinicio automático, healthchecks y alertas de latencia P95 en despliegue productivo.",
+      "Agregar timeouts diferenciados y backoff exponencial con jitter en clientes web y móvil (respetando Idempotency-Key).",
+      "Mantener pruebas de inyección de fallos transaccionales en CI como compuerta previa a BL2."
+    ]
+  }
+}

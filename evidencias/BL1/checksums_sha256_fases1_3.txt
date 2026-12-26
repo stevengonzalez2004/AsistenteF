@@ -1,0 +1,20 @@
+SHA-256 CHECKSUMS — PASO 2: FASES 1, 2 Y 3 SOBRE LÍNEA BASE 1 (v2.0.0-BL1)
+Generado: 2026-12-26T21:52:25.880Z
+Algoritmo: SHA-256 (crypto.createHash('sha256'), Node.js v25.9.0)
+
+SHA256                                                           | BYTES      | RUTA
+-------------------------------------------------------------------------------------------------------------------
+c61b7f4a19b839cb77a50ca5a2b126e3a43bbc020535a7c53e9acfc091669aef |      20369 | backend/tests/security-negative.test.cjs
+bb8f0985e8f121dd21c5e4d143a87d1e71743ac4cb4cc2316a08c1b2f794f5ca |      48234 | scripts/fase1_seguridad.cjs
+816bd4ee472716d869b5240842eb71695cc011151176fee459fa728cc694222a |      54784 | scripts/fase2_confiabilidad.cjs
+0423ff612474bd6116f8f06f599da1b1bbcf7290c08b1cbc768270da9e06b077 |      52592 | scripts/fase3_cleanroom.cjs
+75cb1d9ea5f251969d3d5bf2a22928bf9c98f16099f0bd17280805b0ab9c341f |       7094 | evidencias/BL1/fase1_seguridad_pruebas.txt
+886af6f010b0aa0ff047ab75a93f416eb1e48e86f81cc7f84d03ef03f5be2a1c |      21187 | evidencias/BL1/fase1_seguridad_matrices.json
+d88dd851ab189912dc98e20dc4f5629aab6e8cb5d7621a0180e47f9f4a1223b9 |       2327 | evidencias/BL1/fase2_registro_fallos.csv
+0c2bcb92dfd29cd989eacaf8003dc3cef9b719c3ab8db518f2c9c5f3f00aa38d |      11817 | evidencias/BL1/fase2_confiabilidad_resumen.json
+c7922bb1931b06ce5fb7c19a801b524662a7a99d74cfcd2211793c4cfa20fc69 |       3898 | evidencias/BL1/fase2_confiabilidad_ejecucion.txt
+65715511c76048ff1c159989c4e44e112ff1be269d72e3dd4aa7ffe301b8680d |       1312 | evidencias/BL1/fase3_cleanroom_muestra.csv
+f43915f4850963b59a6d2c82b40c39358e90a85e200b339b362d5eabe20ee8e3 |      19696 | evidencias/BL1/fase3_cleanroom_certificacion.json
+96d0d41f1d045ff8e468d69f281dfb85190d7811fea352e7585d4cdc8de6117b |       3755 | evidencias/BL1/fase3_cleanroom_ejecucion.txt
+
+Total artefactos verificados: 12/12 (faltantes: 0)
