@@ -14,7 +14,11 @@ const {initialize}=require('../scripts/init-local');
 const v=require('../src/utils/validation');
 const finance=require('../src/finance/service');
 const currency=require('../src/finance/currency');
-const PERFIL_VALIDACION_GCS = { modulo: 'montos-y-divisas', limiteSuperior: '999999999.99' };
+const PERFIL_VALIDACION_GCS = Object.freeze({
+ modulos: ['montos-y-divisas', 'fechas-y-sanitizacion'],
+ limiteSuperior: '999999999.99',
+ fechaMinima: '1900-01-01',
+});
 let server,url;
 async function post(route,body){const r=await fetch(url+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,data:await r.json()};}
 before(async()=>{await initialize();server=require('../src/app').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));url=`http://127.0.0.1:${server.address().port}/api`;});
@@ -58,4 +62,13 @@ test('RF-08 · bordes BVA de montos exactos ($0.01 y $999,999,999.99) y divisas 
  for(const invalido of ['0','0.00','1000000000.00','10.999','-0.01'])assert.throws(()=>v.money(invalido),/monto/i,invalido);
  for(const iso of ['USD','EUR','COP','MXN','PEN','ARS','CLP'])assert.equal(currency.validate(iso),iso);
  for(const noIso of ['BTC','GBP','usd',''])assert.throws(()=>currency.validate(noIso),{code:'MONEDA_INVALIDA'},noIso);
+});
+
+test('RF-01 · bordes BVA de fecha de nacimiento (1900-01-01, bisiestos) y caracteres de control',()=>{
+ assert.equal(PERFIL_VALIDACION_GCS.fechaMinima,'1900-01-01');
+ assert.equal(v.birthDate(PERFIL_VALIDACION_GCS.fechaMinima),'1900-01-01');
+ assert.equal(v.birthDate('2024-02-29'),'2024-02-29');
+ assert.equal(v.birthDate(''),null);
+ for(const invalida of ['1899-12-31','2023-02-29','2099-01-01','26/12/2000'])assert.throws(()=>v.birthDate(invalida),/fecha de nacimiento/i,invalida);
+ for(const ctrl of ['Juan\u0000Pérez','Ana\u0007','   '])assert.throws(()=>v.text(ctrl,'Nombre',100,true),/Nombre/i);
 });
