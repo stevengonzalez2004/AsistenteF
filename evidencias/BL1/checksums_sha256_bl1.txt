@@ -1,0 +1,62 @@
+SHA-256 CHECKSUMS — LÍNEA BASE 1 (v2.0.0-BL1)
+Generado: 2026-12-26T21:21:00.985Z
+Algoritmo: SHA-256 (crypto.createHash('sha256'), Node.js v25.9.0)
+
+SHA256                                                           | BYTES      | RUTA
+-------------------------------------------------------------------------------------------------------------------
+b02a30e3acd9bcdfa33838ecc5af036bc55592540eb679e5d27f6ae0e2af6cca |       7143 | database/migrations/000_core.sql
+487c04554e50ac287e0a5ae444da728a816f2c9d731b30cfe0200b61a8fe37dc |       4568 | database/migrations/001_finance.sql
+cdd22ea57786969b2c0587e814d849118cbcfee950f26e403e88c48103c2caa3 |       1304 | database/migrations/002_currency.sql
+d98a02ba998372a12f1307b02a1aed3a470459b563648b15c9ed18abf5ee7692 |      10181 | database/migrations/003_multicurrency.sql
+144836c29017e33c27932a0a5ed869a741ef7293686cd52087d032d4bff6fb8a |        327 | database/migrations/004_limits.sql
+c2523f9aabd18f27cc4fe60097c6679fc5b46b58d1f36a4a30caff929f9ada7e |       3337 | database/migrations/005_spaces.sql
+48d67ac82ce5c9ae419ea8ac4199a468da735db0c2aed75a77d617540f683e37 |        571 | database/migrations/006_rol_auditor.sql
+58f41296730165c2c79438f58329f99ad12819dad84cdb4ddf6d69463808dee6 |       1862 | backend/src/middlewares/authMiddleware.js
+1a75f5fcc5b0696d113a6b4c10b2135b22cd4694dbe85415bf9e9781d13b7f65 |       1812 | backend/src/middlewares/operation.js
+2fd8d8d2ae6e063fd33d63fba78ac4b4fa3472263ae3f456c97b91bb82426b0d |       7755 | backend/src/controllers/adminController.js
+62a127fd4e8518da8f4eeb8e39eb89a72bb1d247f62f0b06bce73ed73901d437 |      24292 | backend/src/controllers/usuariosController.js
+b57ff936aa61d93fd1982e5152b696113670716deefb4d450a787beacc290a4c |       9640 | backend/src/models/usuariosModel.js
+2049d4c5fb4216a5abd53ab5755ca13635e6add9b105455735d1f72183f14097 |       6302 | backend/src/routes/financeRoutes.js
+be8b5a0df764bbc20b042595868615fa48fa10e4781710e09301d417b2da34bb |       1734 | backend/src/routes/movimientosRoutes.js
+a41321634b8632b04afc128e732db664e323e37a76abf5e01f5c594bd5a93ddc |       1527 | backend/src/routes/iaRoutes.js
+e90dfac6597ac2135fecfb2aabbe5f5faea06e6ff6507024aed210eb0ef9ca70 |       2514 | backend/src/routes/usuariosRoutes.js
+878f09c8f8c036d2ecfc539d7178737e0a705a0659ac60c963209d3847998928 |       2239 | backend/src/routes/reportesRoutes.js
+ee7b161d270a7ee3b8d4378b34e552dda6f63e0ba977c1ea225dca24848d3bf2 |       5837 | backend/src/openapi.js
+5d535cfe43c41b97cfe67c72ae9a44a2348cc22438534b6d89976b13813bf688 |       8920 | backend/tests/auditor-rbac.test.cjs
+1a3bfb56734859015e97684a420ac72b1c02d855cc4263418f1d6f4dbffd3e8b |         99 | frontend/src/environments/environment.prod.ts
+4293c14432d945472112a2e2356bdad192a7f76fb1b9eb8a8a14c1385b187d40 |         83 | frontend/vercel.json
+eda423a9220e23db18b1e9d868d14617381bdf2fd96819524c33bdd61a039486 |       9414 | frontend/src/app/core/models.ts
+b929bed4d7667287387113b1125bb2486db437acceab50e921285d477e90f142 |       5728 | frontend/src/app/core/auth.service.ts
+6a92c6963ecac5c735163cf88e48b829893456a01d7d59cc0c5326451114fcf8 |        689 | frontend/src/app/core/admin.guard.ts
+772cdbc7d69fd79ca0759910b953db103047c157a1b124d140f3632a1b267cb9 |        541 | frontend/src/app/core/auditor.guard.ts
+2299d6e36a6d1bee48174c5151eeeba84d1ab43fe068f3c49c332d3bf0f61b2a |      11600 | frontend/src/app/core/api.service.ts
+cda9f5cc839e0e856851a495adae28008b7d102bebe604e7ce1c2d045d722928 |       1962 | frontend/src/app/app.routes.ts
+dfb887ae7d997be36b1c3d2db87e352b1de5e78010924f0514530dc8d3a7a50b |       4999 | frontend/src/app/app.ts
+03de84728f98e8da8899abcd8ced0e1f171abea3690ab46ce118053aab60a309 |       4638 | frontend/src/app/app.html
+d0b982b2061ea90941d0257dcd9201610d3388ee6bb59296d02a152be30d880e |       3373 | frontend/src/app/pages/auditoria/auditoria.ts
+3f7f4d2b3100b38eba95dddad2af4be9f6fb23bf46844ad571c19549b3279193 |       6839 | frontend/src/app/pages/auditoria/auditoria.html
+1371b09290eaf0df19a5ce69488834f99f78f39c2b12bd2937c363e8057633f4 |      12335 | frontend/src/app/pages/auditoria/auditoria.spec.ts
+f498cf5362fcfbf9b3efc768d6a1dd75283c5bb8b8e42ce11c742a06a5304428 |       4806 | frontend/src/app/pages/operations.ts
+60882a2411980f21ef05df24362230bee73e6b481765327e69d5456715dd8edc |       7574 | frontend/src/app/pages/operations.html
+9eb786f1b2cb7c6e5ed289990be12cc0ca4d568449e7301020642bcb781ca684 |      35368 | frontend/src/app/pages/finance/finance.ts
+6d63ad8686ec96df27125de1a397909a80c42c8ddee821ce6228457f55f5e9c7 |      43092 | frontend/src/app/pages/finance/finance.html
+fb71c6b8a4a284111f3c1f0c58ba9f369f858b47363cdbb70df4788b42f1c8bd |       7876 | frontend/src/app/pages/finance/movement-journal.ts
+d300607d6142cb4e1a056fd43ea00d3604f54f3ae6648dd08df49aa443505aa2 |       5233 | frontend/src/app/pages/finance/movement-journal.html
+83dd214bd9bd4fd64bedcc29b93537efd3733d86e42e21cc9802b5294e0f18fa |      12407 | frontend/src/app/pages/perfil/perfil.ts
+79104de67b4cdcc7558ffadd8eebf63ac4e49a93566608c832104af5fdafbce6 |      12700 | frontend/src/app/pages/perfil/perfil.html
+90bc5f741928af31a8872397403e52e790bb94ab94f01da164d85e0f7be5cf5a |       6751 | frontend/src/app/pages/ia/ia.ts
+186f3e859ed4345304a3a5bb5311af84a66b91db7c85de4ae37e78b1da7a46ab |       4785 | frontend/src/app/pages/ia/ia.html
+91d87a415736730f3dfa73362712eadb54ee57de22f490a05135bd5bb0959dd1 |       6662 | mobile/lib/api.dart
+47fb4cd5ccd337bd553a392f9b079784af0c3c90bcb059cfc39413f8023c1a12 |       3575 | mobile/lib/services/session.dart
+bd9763d28e3550eb87b3a7d4f3af76839a376892f8afd6dded385d9df94ed15e |      21565 | mobile/lib/features/home.dart
+1e162ebc5772f4aca3f48cbf830ef73b13afcb1af7da70874715e38596dc9fa2 |       7380 | mobile/lib/features/dashboard.dart
+094ee3a0a51f328a7d1cfce70e03679807ea48c0cf1bfcb6879f2343aa9eb3ea |      12705 | mobile/lib/features/operations.dart
+829e951cc33bf30eead4d384b0bfaa35e3d32b5ece6f31f4a3af8a3bcb896831 |       5556 | mobile/lib/features/spaces.dart
+cd0a2f560f4519efc0e6fefe557804618e001a9d505ae4d0398cdbbb206c93d1 |       5124 | mobile/lib/features/more.dart
+873574d5a61fcdd79a2c12e69d2f271f3eb78ebd23dd4ed391466b6863022046 |      12485 | mobile/test/widget_test.dart
+68d15a177d5e9995596f7a999aaba9e5556aba8ca1abae9c75af472e715340b6 |      13198 | evidencias/BL1/backend_tests_bl1.txt
+500e34467a4f2d969451d45fafb64687018847abbc3e017be2296045c6509627 |      14871 | evidencias/BL1/frontend_build_tests_bl1.txt
+e796a443ac0f5d5b01f08e6e9693b132b81081ff83f72d8c59fe353ac96a3274 |       5552 | evidencias/BL1/mobile_checks_bl1.txt
+8ff12090df469bcc682fb40f6cd5279b69acb8e851fa5884dc28ebe1428908b9 |  155879403 | mobile/build/app/outputs/flutter-apk/app-debug.apk (artefacto build local, no versionado en Git)
+
+Total archivos verificados: 54/54 (faltantes: 0)

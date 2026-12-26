@@ -1,0 +1,193 @@
+=== Backend DB Init (PGlite memory://) ===
+Command : npm --prefix backend run db:init
+CWD     : C:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2
+Started : 2026-12-26T21:11:00.057Z
+Finished: 2026-12-26T21:11:06.033Z
+ExitCode: 0
+--- STDOUT ---
+
+> asistente-financiero-backend@2.0.0 db:init
+> node scripts/init-local.js
+
+Base de datos local inicializada.
+
+--- STDERR ---
+
+
+=== Backend Automated Tests (node --test) ===
+Command : npm --prefix backend test
+CWD     : C:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2
+Started : 2026-12-26T21:11:06.033Z
+Finished: 2026-12-26T21:12:01.133Z
+ExitCode: 0
+--- STDOUT ---
+
+> asistente-financiero-backend@2.0.0 test
+> node --test tests/*.test.js tests/*.test.cjs
+
+✔ Migración 006 es idempotente y habilita el rol AUDITOR (43564.8266ms)
+2026-12-26T21:11:52.286Z Usuario 4 actualizado por admin. 
+2026-12-26T21:11:52.432Z Error al actualizar usuario: 
+2026-12-26T21:11:52.433Z PUT /api/usuarios/2 - 409 ERROR
+✔ ADMINISTRADOR puede asignar rol AUDITOR vía PUT /api/usuarios/:id y queda auditado (543.4609ms)
+2026-12-26T21:11:52.626Z El administrador con ID 3 está consultando las métricas globales. 
+2026-12-26T21:11:52.652Z El administrador con ID 3 está consultando el dashboard global. 
+✔ AUDITOR obtiene 200 en rutas de lectura y reportes permitidos (1117.7458ms)
+✔ USUARIO recibe 403 en GET /api/reportes/auditoria (19.4264ms)
+✔ AUDITOR recibe estrictamente 403 en todas las escrituras y no deja recibos en solicitudes (321.2265ms)
+✔ respaldo completo conserva módulos nuevos y secuencias después de restaurar (19819.6139ms)
+✔ rechaza respaldo antiguo o alterado sin eliminar datos (182.6288ms)
+✔ un error de integridad durante restauración revierte toda la operación (753.5757ms)
+✔ nube exige configuración persistente y secretos independientes (3.6384ms)
+✔ CORS de producción acepta solo dominios propios declarados (1.6795ms)
+✔ dos instancias comparten límite atómico sin almacenar IP, con expiración y decremento (16258.2206ms)
+✔ la configuracion publica solo contiene claves permitidas (7.1873ms)
+✔ la configuracion publica no revela claves sensibles ni sus ultimos caracteres (2.6486ms)
+✔ configuracion vacia o nula no falla (0.4396ms)
+2026-12-26T21:11:53.274Z Registro publico exitoso: [correo] 
+2026-12-26T21:11:53.592Z Registro publico exitoso: [correo] 
+2026-12-26T21:11:53.748Z Registro publico exitoso: [correo] 
+2026-12-26T21:11:53.944Z Login exitoso: usuario 1 [correo] 
+2026-12-26T21:11:54.093Z Login exitoso: usuario 2 [correo] 
+2026-12-26T21:11:54.262Z Login exitoso: usuario 3 [correo] 
+✔ Migraciones repetibles sin duplicar categorías ni exponer rutas antiguas (45254.7202ms)
+✔ registro rechaza contraseña igual a identidad, fecha imposible, futura y texto excesivo (90.9005ms)
+2026-12-26T21:11:54.522Z Error en eliminarWeb (Movimiento ID: 1): 
+2026-12-26T21:11:54.524Z DELETE /api/movimientos/1 - 404 ERROR
+2026-12-26T21:11:54.571Z Error en editarWeb (Movimiento ID: 1): 
+2026-12-26T21:11:54.571Z PUT /api/movimientos/1 - 404 ERROR
+✔ aislamiento: otro usuario no puede borrar ni editar un movimiento ajeno (92.9981ms)
+2026-12-26T21:11:54.633Z Movimiento registrado por usuario 1: tipo=GASTO, monto=80. 
+2026-12-26T21:11:54.692Z POST /api/movimientos - 409 ERROR
+✔ dos gastos simultáneos de 80 con saldo100 permiten uno; transacción revierte el otro (119.3815ms)
+2026-12-26T21:11:54.920Z POST /api/movimientos - 400 ERROR
+✔ límite decimal y transferencia a sí mismo no alteran saldos (235.1815ms)
+2026-12-26T21:11:54.987Z Error en eliminarWeb (Movimiento ID: 1): 
+2026-12-26T21:11:54.987Z DELETE /api/movimientos/1 - 409 ERROR
+2026-12-26T21:11:55.056Z Movimiento 2 editado por usuario 1. 
+2026-12-26T21:11:55.105Z Movimiento 2 eliminado por usuario 1. 
+✔ editar y borrar recalculan el saldo; quitar ingreso ya consumido se rechaza (177.2478ms)
+2026-12-26T21:11:55.184Z Error en eliminarWeb (Movimiento ID: 3): 
+2026-12-26T21:11:55.185Z DELETE /api/movimientos/3 - 409 ERROR
+2026-12-26T21:11:55.207Z Error en editarWeb (Movimiento ID: 3): 
+2026-12-26T21:11:55.207Z PUT /api/movimientos/3 - 409 ERROR
+✔ un movimiento ligado a cartera/módulo no admite edición ni eliminación genérica (98.3801ms)
+[tasas] actualización no disponible: TypeError
+✔ HTTP listados/reportes/admin/panel usan esquema real y restringen permisos (326.3381ms)
+2026-12-26T21:11:55.562Z Error al actualizar mi perfil: 
+2026-12-26T21:11:55.563Z PUT /api/usuarios/me/perfil - 400 ERROR
+2026-12-26T21:11:55.586Z POST /api/usuarios/me/avatar - 400 ERROR
+2026-12-26T21:11:55.594Z POST /api/usuarios/me/avatar - 400 ERROR
+✔ perfil actualiza nombre y fecha opcional; avatar solo acepta firma PNG/JPEG y tamaño (71.8988ms)
+2026-12-26T21:11:55.620Z Error al solicitar recuperacion de password: 
+2026-12-26T21:11:55.620Z POST /api/auth/recuperar-password - 503 ERROR
+✔ SMTP y Google apagados responden explícitamente sin contactar servicios (21.7652ms)
+2026-12-26T21:11:55.870Z Error al verificar codigo de recuperacion: 
+2026-12-26T21:11:55.870Z POST /api/auth/verificar-codigo - 400 ERROR
+2026-12-26T21:11:56.151Z Contraseña actualizada via recuperacion para [correo] 
+2026-12-26T21:11:56.159Z Error al cambiar password: 
+2026-12-26T21:11:56.159Z POST /api/auth/cambiar-password - 403 ERROR
+✔ reset antiguo no autoriza; código produce token efímero y un solo cambio concurrente (537.3286ms)
+✔ token reset expirado y access token expirado nunca autorizan (14.0355ms)
+2026-12-26T21:11:56.324Z Error al actualizar usuario: 
+2026-12-26T21:11:56.325Z PUT /api/usuarios/3 - 409 ERROR
+2026-12-26T21:11:56.332Z Error al deshabilitar usuario: 
+2026-12-26T21:11:56.333Z DELETE /api/usuarios/3 - 409 ERROR
+2026-12-26T21:11:56.438Z Login exitoso: usuario 2 [correo] 
+2026-12-26T21:11:56.457Z Usuario 2 deshabilitado por admin. 
+2026-12-26T21:11:56.498Z Usuario 2 reactivado por admin. 
+✔ contraseña actual obligatoria, admin único protegido y deshabilitación revoca sesiones (334.0843ms)
+2026-12-26T21:11:56.620Z Login exitoso: usuario 1 [correo] 
+2026-12-26T21:11:56.636Z Error al cambiar contraseña: 
+2026-12-26T21:11:56.636Z PUT /api/usuarios/me/password - 400 ERROR
+2026-12-26T21:11:56.957Z Login exitoso: usuario 1 [correo] 
+✔ cambio de contraseña del perfil escribe columna correcta y revoca sesión y refresh (446.2113ms)
+✔ una API inexistente nunca devuelve HTML de SPA (4.7199ms)
+✔ sesión absoluta: no permite access ni refresh con más de treinta minutos (14.7837ms)
+✔ registro rechaza números en el nombre y correos sin formato válido (14.2007ms)
+2026-12-26T21:11:57.009Z Token refrescado: usuario 2 [correo] 
+✔ refresh mantiene el vencimiento original aunque aún queden segundos (14.6676ms)
+✔ RF-01 RF-06 RF-10 | transferencia concurrente, recuperación y revocación (534.4141ms)
+ℹ 10 solicitudes simultáneas en ms: 377
+2026-12-26T21:11:53.178Z Registro publico exitoso: [correo] 
+2026-12-26T21:11:53.410Z Login exitoso: usuario 2 [correo] 
+2026-12-26T21:11:53.647Z Registro publico exitoso: [correo] 
+2026-12-26T21:11:53.785Z Login exitoso: usuario 3 [correo] 
+2026-12-26T21:11:53.937Z Registro publico exitoso: [correo] 
+2026-12-26T21:11:54.067Z Login exitoso: usuario 4 [correo] 
+2026-12-26T21:11:54.158Z Error en registro publico: MONEDA_INVALIDA
+2026-12-26T21:11:54.160Z POST /api/auth/registro - 400 MONEDA_INVALIDA
+✔ registro conserva COP/MXN, USD por defecto y rechaza monedas fuera del catálogo (45375.2338ms)
+✔ preferencias están autenticadas, aisladas por usuario y no convierten cifras (225.4228ms)
+✔ la moneda de presentación cambia con actividad en todos los módulos sin reetiquetar importes (309.2687ms)
+✔ operación rechazada revierte también el bloqueo de moneda (89.4751ms)
+✔ preferencia y primera actividad concurrentes terminan ambas; la deuda conserva su moneda (42.1845ms)
+✔ grupos llevan su propia moneda contable; los miembros pueden presentar en otra (228.5933ms)
+2026-12-26T21:11:55.156Z El administrador con ID 1 está consultando el dashboard global. 
+2026-12-26T21:11:55.263Z El administrador con ID 1 está consultando el dashboard global. 
+2026-12-26T21:11:55.450Z El administrador con ID 1 está consultando el dashboard global. 
+2026-12-26T21:11:55.451Z Error al obtener el dashboard de administrador: MONEDA_INVALIDA
+2026-12-26T21:11:55.452Z GET /api/reportes/web/dashboard-admin - 400 MONEDA_INVALIDA
+✔ administración separa COP de USD y conserva etiqueta en todas las familias de reportes (391.2455ms)
+✔ movimientos privados bloqueados y exportaciones agregadas por moneda (61.2376ms)
+2026-12-26T21:11:07.859Z GET /api/prueba - 500 ERROR
+2026-12-26T21:11:07.867Z GET /api/prueba - 409 23505
+2026-12-26T21:11:07.867Z GET /api/prueba - 400 entity.parse.failed
+✔ errores públicos ocultan SQL, stack, rutas y detalles internos incluso en desarrollo (8.013ms)
+✔ restricciones de base y JSON inválido devuelven mensajes de validación sin detalle SQL (1.0798ms)
+✔ validación de importes y fechas rechaza exceso, exponentes, blancos y fechas imposibles (17558.8516ms)
+✔ apertura tiene ingreso trazable en destino y aislamiento entre propietarios (11.7862ms)
+✔ presupuestos únicos, propiedad y categoría privada se validan (142.9655ms)
+✔ recurrencia es recordatorio hasta confirmar; concurrencia crea un solo gasto y conserva ancla mensual (503.3634ms)
+✔ confirmación exige consentimiento, vencimiento y saldo; ingreso usa destino (446.8723ms)
+✔ deudas no alteran cartera al crearse; abono concurrente idempotente y nunca sobrepaga (294.0664ms)
+✔ concurrencia de dos pagos diferentes contra cartera no permite saldo negativo (151.6307ms)
+✔ cobro aumenta destino; cartera ajena nunca se puede usar (150.0114ms)
+[tasas] actualización no disponible: TypeError
+✔ meta usa transferencia, conserva total, impide exceso y repite sin duplicar (686.8175ms)
+✔ grupos: propietario agrega miembros, permisos y reparto exacto de 10.01 en tres (315.9983ms)
+✔ panel incluye todas las secciones y alerta con presupuesto consumido (107.5538ms)
+✔ los límites de mes se evalúan en hora de Ecuador (311.9494ms)
+✔ editar el nombre de una recurrencia conserva el día ancla y rechaza fechas ya confirmadas (261.8541ms)
+✔ miembro inactivo conserva saldo histórico y deja de participar en gastos nuevos (242.6401ms)
+✔ reintento de gasto con fecha automática conserva su operación aunque cambie el día (96.2959ms)
+✔ RF-02 RF-03 RF-10 | el alta inicial es única, revoca sesiones y deja registro (19180.1785ms)
+2026-12-26T21:11:27.522Z Solicitud de IA fallida ECONNABORTED
+✔ IA local desactivada no realiza ninguna solicitud de red (6.808ms)
+✔ fallo de red sin response devuelve error controlado sin secretos (33.3756ms)
+✔ aritmética exacta: tasas racionales, cruce EUR→MXN y redondeo half-up en centavos (28757.7725ms)
+✔ el proveedor guarda par, tasa, fuente, fecha de cotización y de obtención; una respuesta inválida no guarda nada (159.2674ms)
+[tasas] cron sin actualización: PROVEEDOR_HTTP
+✔ cron de tasas exige CRON_SECRET y, si el proveedor falla, se conserva la última tasa válida (200.9152ms)
+✔ panel en USD por defecto consolida USD y EUR, separa COP sin tasa y permite elegir EUR (371.4077ms)
+✔ sin ninguna tasa no hay total engañoso; con tasa antigua se usa la última y se avisa su antigüedad (164.9288ms)
+✔ los flujos históricos se valoran con la tasa de su fecha, nunca con la actual (148.7819ms)
+✔ transferencia entre monedas: vista previa, confirmación de tasa, saldos e idempotencia (600.7663ms)
+✔ conversión de una cartera con actividad: confirmada, trazable, idempotente y sin recalcular historial (343.9537ms)
+✔ presupuestos, deudas y metas respetan la moneda de cada registro (347.3102ms)
+✔ RF-02 RF-03 RF-10 · administración sin accesos privados (30314.4759ms)
+✔ RF-02 RF-04 RF-13 · invitaciones, aislamiento, permisos y revocación (1014.7551ms)
+✔ RF-06 RNF-12 · fallo entre escritura y commit, recuperación concurrente (260.6782ms)
+2026-12-26T21:12:00.087Z Movimiento registrado por usuario 1: tipo=INGRESO, monto=25. 
+✔ RF-06 RF-12 RF-14 · recibos, historial y asistente privado (300.8463ms)
+✔ RF-07 OpenAPI cubre las rutas montadas y Swagger responde (30.2676ms)
+✔ interpreta decimales, miles y separadores sin evaluar código (18477.9324ms)
+✔ límite de carga evita lotes excesivos (2.3091ms)
+✔ lote concurrente se guarda una sola vez y exige propietario (207.8633ms)
+✔ saldo insuficiente no deja gastos parciales y permite reintentar (16.7267ms)
+✔ política de contraseña: longitud, mayúscula, minúscula, número, especial, sin espacios (28473.8605ms)
+✔ la contraseña no puede ser ni contener el nombre, el usuario del correo o el correo (1.5659ms)
+2026-12-26T21:11:59.923Z Registro publico exitoso: [correo] 
+✔ registro HTTP aplica la política y explica el motivo (502.3059ms)
+✔ nombres solo texto e importes solo números en los módulos financieros (23.06ms)
+ℹ tests 83
+ℹ suites 0
+ℹ pass 83
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53523.3035
+
+--- STDERR ---
+

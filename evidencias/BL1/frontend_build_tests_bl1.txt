@@ -1,0 +1,197 @@
+=== Frontend Unit Tests (Karma ChromeHeadless) ===
+Command : npm --prefix frontend test -- --watch=false --browsers=ChromeHeadless
+CWD     : C:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2
+Started : 2026-12-26T21:11:54.013Z
+Finished: 2026-12-26T21:12:22.049Z
+ExitCode: 0
+--- STDOUT ---
+
+> frontend@0.0.0 test
+> ng test --watch=false --browsers=ChromeHeadless
+
+> Building...
+√ Building...
+Initial chunk files           | Names                      |  Raw size
+chunk-Q6ALETQX.js             | -                          |   1.38 MB | 
+chunk-J2JVMHRN.js             | -                          |   1.18 MB | 
+polyfills.js                  | polyfills                  |   1.04 MB | 
+spec-auditoria.spec.js        | spec-auditoria.spec        | 429.41 kB | 
+chunk-YD3N657V.js             | -                          | 368.36 kB | 
+chunk-SKA4BPRC.js             | -                          | 358.80 kB | 
+spec-estadisticas.spec.js     | spec-estadisticas.spec     | 328.23 kB | 
+chunk-YFSTGE5R.js             | -                          | 242.92 kB | 
+chunk-GLGMQWTW.js             | -                          | 191.34 kB | 
+chunk-WWDEZ5YN.js             | -                          | 146.78 kB | 
+chunk-R3FVWXW5.js             | -                          |  73.23 kB | 
+jasmine-cleanup-1.js          | jasmine-cleanup-1          |  67.20 kB | 
+spec-app.spec.js              | spec-app.spec              |  26.53 kB | 
+test_main.js                  | test_main                  |  21.83 kB | 
+chunk-NDU5FOJX.js             | -                          |  12.24 kB | 
+styles.css                    | styles                     |  11.88 kB | 
+chunk-3SVIJE6Z.js             | -                          |   9.88 kB | 
+chunk-KUUVLALG.js             | -                          |   8.63 kB | 
+spec-carteras.spec.js         | spec-carteras.spec         |   8.61 kB | 
+chunk-YHWJFON5.js             | -                          |   7.56 kB | 
+spec-finance.spec.js          | spec-finance.spec          |   5.92 kB | 
+spec-auth.interceptor.spec.js | spec-auth.interceptor.spec |   5.58 kB | 
+spec-movement-journal.spec.js | spec-movement-journal.spec |   5.27 kB | 
+spec-currency.service.spec.js | spec-currency.service.spec |   4.04 kB | 
+chunk-BG2PFBO7.js             | -                          |   3.41 kB | 
+chunk-CTTGE257.js             | -                          |   3.05 kB | 
+spec-input-validation.spec.js | spec-input-validation.spec |   2.55 kB | 
+spec-chart-builders.spec.js   | spec-chart-builders.spec   |   2.35 kB | 
+chunk-7L6VH5FG.js             | -                          |   2.15 kB | 
+chunk-XSPA2MJL.js             | -                          |   2.13 kB | 
+chunk-3FMBEB3S.js             | -                          |   2.13 kB | 
+spec-password-policy.spec.js  | spec-password-policy.spec  |   1.84 kB | 
+spec-admin.guard.spec.js      | spec-admin.guard.spec      |   1.80 kB | 
+spec-session-expiry.spec.js   | spec-session-expiry.spec   |   1.80 kB | 
+spec-money.spec.js            | spec-money.spec            |   1.48 kB | 
+chunk-UA3KA6SD.js             | -                          | 997 bytes | 
+chunk-C5USNE45.js             | -                          | 536 bytes | 
+jasmine-cleanup-0.js          | jasmine-cleanup-0          | 519 bytes | 
+
+                              | Initial total              |   5.96 MB
+
+Lazy chunk files              | Names                      |  Raw size
+chunk-CSC3CRRG.js             | apexcharts-ssr-esm         |   1.47 MB | 
+chunk-J47GXFKO.js             | apexcharts-esm             |   1.46 MB | 
+chunk-NATJX77X.js             | core-esm                   | 894.93 kB | 
+
+Application bundle generation complete. [7.321 seconds] - 2026-12-26T21:12:13.663Z
+
+26 12 2026 16:12:14.227:INFO [karma-server]: Karma v6.4.4 server started at http://localhost:9876/
+26 12 2026 16:12:14.229:INFO [launcher]: Launching browsers ChromeHeadless with concurrency unlimited
+26 12 2026 16:12:14.302:INFO [launcher]: Starting browser ChromeHeadless
+26 12 2026 16:12:16.919:INFO [Chrome Headless 159.0.0.0 (Windows 10)]: Connected on socket 2zUtaXL3ZmpPC8FuAAAA with id 91928237
+Chrome Headless 159.0.0.0 (Windows 10): Executed 0 of 63[32m SUCCESS[39m (0 secs / 0 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 1 of 63[32m SUCCESS[39m (0 secs / 0.249 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 2 of 63[32m SUCCESS[39m (0 secs / 0.26 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 3 of 63[32m SUCCESS[39m (0 secs / 0.266 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 4 of 63[32m SUCCESS[39m (0 secs / 0.274 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 5 of 63[32m SUCCESS[39m (0 secs / 0.278 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 6 of 63[32m SUCCESS[39m (0 secs / 0.282 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 7 of 63[32m SUCCESS[39m (0 secs / 0.934 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 8 of 63[32m SUCCESS[39m (0 secs / 0.936 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 9 of 63[32m SUCCESS[39m (0 secs / 0.937 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 10 of 63[32m SUCCESS[39m (0 secs / 0.938 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 11 of 63[32m SUCCESS[39m (0 secs / 0.939 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 12 of 63[32m SUCCESS[39m (0 secs / 0.942 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 13 of 63[32m SUCCESS[39m (0 secs / 0.945 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 14 of 63[32m SUCCESS[39m (0 secs / 0.959 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 15 of 63[32m SUCCESS[39m (0 secs / 0.964 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 16 of 63[32m SUCCESS[39m (0 secs / 0.971 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 17 of 63[32m SUCCESS[39m (0 secs / 0.975 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 18 of 63[32m SUCCESS[39m (0 secs / 0.979 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 19 of 63[32m SUCCESS[39m (0 secs / 0.984 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 20 of 63[32m SUCCESS[39m (0 secs / 0.989 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 21 of 63[32m SUCCESS[39m (0 secs / 0.991 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 22 of 63[32m SUCCESS[39m (0 secs / 0.995 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 23 of 63[32m SUCCESS[39m (0 secs / 0.996 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 24 of 63[32m SUCCESS[39m (0 secs / 0.997 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 25 of 63[32m SUCCESS[39m (0 secs / 0.997 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 26 of 63[32m SUCCESS[39m (0 secs / 0.998 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 27 of 63[32m SUCCESS[39m (0 secs / 0.999 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 28 of 63[32m SUCCESS[39m (0 secs / 1.046 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 29 of 63[32m SUCCESS[39m (0 secs / 1.204 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 30 of 63[32m SUCCESS[39m (0 secs / 1.229 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 31 of 63[32m SUCCESS[39m (0 secs / 1.254 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 32 of 63[32m SUCCESS[39m (0 secs / 1.292 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 33 of 63[32m SUCCESS[39m (0 secs / 1.347 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 34 of 63[32m SUCCESS[39m (0 secs / 1.354 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 35 of 63[32m SUCCESS[39m (0 secs / 1.356 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 36 of 63[32m SUCCESS[39m (0 secs / 1.359 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 37 of 63[32m SUCCESS[39m (0 secs / 1.364 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 38 of 63[32m SUCCESS[39m (0 secs / 1.367 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 39 of 63[32m SUCCESS[39m (0 secs / 1.369 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 40 of 63[32m SUCCESS[39m (0 secs / 1.37 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 41 of 63[32m SUCCESS[39m (0 secs / 1.374 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 42 of 63[32m SUCCESS[39m (0 secs / 1.378 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 43 of 63[32m SUCCESS[39m (0 secs / 1.382 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 44 of 63[32m SUCCESS[39m (0 secs / 1.385 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 45 of 63[32m SUCCESS[39m (0 secs / 1.389 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 46 of 63[32m SUCCESS[39m (0 secs / 1.402 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 47 of 63[32m SUCCESS[39m (0 secs / 1.472 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 48 of 63[32m SUCCESS[39m (0 secs / 1.586 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 49 of 63[32m SUCCESS[39m (0 secs / 1.604 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 50 of 63[32m SUCCESS[39m (0 secs / 1.702 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 51 of 63[32m SUCCESS[39m (0 secs / 1.734 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 52 of 63[32m SUCCESS[39m (0 secs / 1.765 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 53 of 63[32m SUCCESS[39m (0 secs / 1.798 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 54 of 63[32m SUCCESS[39m (0 secs / 1.831 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 55 of 63[32m SUCCESS[39m (0 secs / 1.832 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 56 of 63[32m SUCCESS[39m (0 secs / 1.833 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 57 of 63[32m SUCCESS[39m (0 secs / 1.836 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 58 of 63[32m SUCCESS[39m (0 secs / 1.836 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 59 of 63[32m SUCCESS[39m (0 secs / 1.881 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 60 of 63[32m SUCCESS[39m (0 secs / 1.886 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 61 of 63[32m SUCCESS[39m (0 secs / 1.893 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 62 of 63[32m SUCCESS[39m (0 secs / 1.947 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 63 of 63[32m SUCCESS[39m (0 secs / 1.984 secs)
+[1A[2KChrome Headless 159.0.0.0 (Windows 10): Executed 63 of 63[32m SUCCESS[39m (2.172 secs / 1.984 secs)
+[32mTOTAL: 63 SUCCESS[39m
+
+--- STDERR ---
+Node.js version v25.9.0 detected.
+Odd numbered Node.js versions will not enter LTS status and should not be used for production. For more information, please see https://nodejs.org/en/about/previous-releases/.
+
+
+=== Frontend Production Build (ng build) ===
+Command : npm --prefix frontend run build
+CWD     : C:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2
+Started : 2026-12-26T21:12:22.050Z
+Finished: 2026-12-26T21:12:45.439Z
+ExitCode: 0
+--- STDOUT ---
+
+> frontend@0.0.0 build
+> ng build
+
+> Building...
+√ Building...
+Initial chunk files   | Names              |  Raw size | Estimated transfer size
+chunk-T4D4EVBH.js     | -                  | 169.86 kB |                50.61 kB
+chunk-UAITBD3H.js     | -                  |  76.00 kB |                19.21 kB
+chunk-PYQDJS2D.js     | -                  |  53.38 kB |                15.45 kB
+chunk-Y3E3OVLO.js     | -                  |  49.54 kB |                12.78 kB
+polyfills-5CFQRCPP.js | polyfills          |  34.59 kB |                11.33 kB
+chunk-T3FKYNGQ.js     | -                  |  34.27 kB |                 8.28 kB
+styles-5N7T3EFP.css   | styles             |  34.04 kB |                 4.21 kB
+main-VD2MHSAA.js      | main               |  27.22 kB |                 7.52 kB
+chunk-A73G475G.js     | -                  |  17.64 kB |                 4.76 kB
+chunk-U7B6FKXT.js     | -                  |  13.96 kB |                 3.83 kB
+chunk-B7OFYEP3.js     | -                  |   4.96 kB |                 1.23 kB
+chunk-IMZX75YT.js     | -                  |   4.84 kB |                 1.88 kB
+chunk-S7EG5WCV.js     | -                  | 830 bytes |               830 bytes
+chunk-4CLCTAJ7.js     | -                  | 830 bytes |               830 bytes
+chunk-RN7OVSY5.js     | -                  | 766 bytes |               766 bytes
+
+                      | Initial total      | 522.72 kB |               143.51 kB
+
+Lazy chunk files      | Names              |  Raw size | Estimated transfer size
+chunk-REZB2DUB.js     | apexcharts-ssr-esm | 620.39 kB |               140.35 kB
+chunk-UXJGO7I5.js     | apexcharts-esm     | 615.27 kB |               139.23 kB
+chunk-KUVF3FDD.js     | core-esm           | 375.72 kB |                87.32 kB
+chunk-DOOYHQ7E.js     | finance            | 149.85 kB |                30.58 kB
+chunk-STY3YCEJ.js     | browser            |  67.78 kB |                17.77 kB
+chunk-F5NMJ6Q6.js     | -                  |  66.98 kB |                11.80 kB
+chunk-5HOZYPOA.js     | ia                 |  65.94 kB |                14.54 kB
+chunk-S572OQ7P.js     | -                  |  49.87 kB |                 9.71 kB
+chunk-MFUFB4EJ.js     | estadisticas       |  41.87 kB |                 8.28 kB
+chunk-UMVSEGN2.js     | -                  |  30.92 kB |                 4.60 kB
+chunk-K73MANPG.js     | perfil             |  29.61 kB |                 7.29 kB
+chunk-BB526VF7.js     | login              |  23.75 kB |                 6.42 kB
+chunk-WGZ4TSWI.js     | -                  |  21.48 kB |                 5.96 kB
+chunk-4676GYSN.js     | configuracion      |  17.52 kB |                 5.11 kB
+chunk-KAFMQGIK.js     | -                  |  15.25 kB |                 4.17 kB
+...and 10 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [17.697 seconds] - 2026-12-26T21:12:44.924Z
+
+Output location: C:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2\frontend\dist\FRONTEND
+
+
+--- STDERR ---
+Node.js version v25.9.0 detected.
+Odd numbered Node.js versions will not enter LTS status and should not be used for production. For more information, please see https://nodejs.org/en/about/previous-releases/.
+
