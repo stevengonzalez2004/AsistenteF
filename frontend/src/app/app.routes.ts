@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin.guard';
+import { auditorGuard } from './core/auditor.guard';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
@@ -17,9 +18,14 @@ export const routes: Routes = [
     canActivate: [adminGuard],
   },
   {
+    path: 'auditoria',
+    loadComponent: () => import('./pages/auditoria/auditoria').then((m) => m.Auditoria),
+    canActivate: [auditorGuard],
+  },
+  {
     path: 'estadisticas',
     loadComponent: () => import('./pages/estadisticas/estadisticas').then((m) => m.Estadisticas),
-    canActivate: [adminGuard],
+    canActivate: [auditorGuard],
   },
   {
     path: 'configuracion',

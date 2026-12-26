@@ -1,0 +1,179 @@
+<section class="wrap">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Control y trazabilidad</p>
+      <h1>Auditoría del sistema</h1>
+      <p class="subtitle">Consulta de indicadores agregados, distribución de roles y bitácora de eventos.</p>
+    </div>
+    <div class="head-actions">
+      @if (auth.isAuditor()) {
+        <span class="role-pill" role="status">Modo Auditor · Solo lectura</span>
+      }
+      <button type="button" class="btn-primary" (click)="actualizarTodo()" [disabled]="cargando()">
+        {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p role="alert" class="notice error">{{ error() }}</p>
+  }
+  @if (errorKpis()) {
+    <p role="alert" class="notice warn">{{ errorKpis() }}</p>
+  }
+
+  <section class="kpi-grid" aria-label="Indicadores globales del sistema">
+    @if (dashboard(); as d) {
+      <article class="kpi-card highlight">
+        <span>Usuarios activos</span>
+        <strong class="num">{{ d.kpis.usuariosActivos.valor }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span>Usuarios registrados</span>
+        <strong class="num">{{ d.kpis.usuariosRegistrados.valor }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span>Movimientos globales</span>
+        <strong class="num">{{ d.kpis.cantidadMovimientos.valor }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span>Servidor · Base de datos</span>
+        <strong>{{ d.servidor.estado }} · {{ d.baseDatos.estado }}</strong>
+      </article>
+    }
+    @if (resumen(); as r) {
+      <article class="kpi-card">
+        <span>Total de eventos</span>
+        <strong class="num">{{ r.totalEventos }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span>Eventos últimas 24 h</span>
+        <strong class="num">{{ r.eventosUltimas24h }}</strong>
+      </article>
+      <article class="kpi-card wide">
+        <span>Usuarios por rol</span>
+        <div class="role-counts">
+          <span>Usuarios: <strong class="num">{{ r.usuariosPorRol.USUARIO }}</strong></span>
+          <span>Administradores: <strong class="num">{{ r.usuariosPorRol.ADMINISTRADOR }}</strong></span>
+          <span>Auditores: <strong class="num">{{ r.usuariosPorRol.AUDITOR }}</strong></span>
+        </div>
+      </article>
+    }
+  </section>
+
+  @if (resumen()?.accionesFrecuentes?.length) {
+    <section class="card" aria-labelledby="freq-title">
+      <h2 id="freq-title">Acciones frecuentes</h2>
+      <div class="chips">
+        @for (item of resumen()!.accionesFrecuentes; track item.accion) {
+          <span class="chip">{{ item.accion }} <strong class="num">{{ item.cantidad }}</strong></span>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="card" aria-labelledby="bitacora-title">
+    <div class="section-head">
+      <div>
+        <h2 id="bitacora-title">Bitácora de auditoría</h2>
+        <p class="muted">Registros de actividad en modo solo lectura.</p>
+      </div>
+    </div>
+
+    <form class="filters" (ngSubmit)="aplicarFiltros()">
+      <label>
+        Acción
+        <input type="text" name="accion" [(ngModel)]="accion" placeholder="Ej. LOGIN, ACTUALIZAR_ROL" />
+      </label>
+      <label>
+        Entidad
+        <input type="text" name="entidad" [(ngModel)]="entidad" placeholder="Ej. usuarios, movimientos" />
+      </label>
+      <div class="filter-actions">
+        <button type="submit" class="btn-primary" [disabled]="cargando()">Filtrar</button>
+        <button type="button" class="btn-secondary" (click)="limpiarFiltros()" [disabled]="cargando()">Limpiar</button>
+      </div>
+    </form>
+
+    @if (cargando()) {
+      <progress aria-label="Cargando bitácora"></progress>
+    }
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de eventos de auditoría">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Acción</th>
+            <th scope="col">Entidad</th>
+            <th scope="col">Correo</th>
+            <th scope="col">Rol</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ev of eventos(); track ev.id) {
+            <tr>
+              <td class="num">{{ ev.creado_en | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="code-badge">{{ ev.accion }}</span></td>
+              <td>{{ ev.entidad }}@if (ev.entidad_id !== null && ev.entidad_id !== undefined && ev.entidad_id !== '') { <small class="muted">#{{ ev.entidad_id }}</small> }</td>
+              <td>{{ ev.usuario_correo || '—' }}</td>
+              <td><span class="rol-tag">{{ ev.usuario_rol || '—' }}</span></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty">No se encontraron eventos de auditoría para los filtros seleccionados.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button type="button" class="btn-secondary" (click)="cambiarPagina(-1)" [disabled]="page <= 1 || cargando()">Anterior</button>
+      <span class="muted">Página {{ page }} de {{ totalPaginas() }}@if (bitacora()?.meta; as m) { · {{ m.total }} eventos }</span>
+      <button type="button" class="btn-secondary" (click)="cambiarPagina(1)" [disabled]="page >= totalPaginas() || cargando()">Siguiente</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="usuarios-title">
+    <div class="section-head">
+      <div>
+        <h2 id="usuarios-title">Usuarios del sistema (solo lectura)</h2>
+        <p class="muted">{{ usuariosTotal() }} {{ usuariosTotal() === 1 ? 'usuario' : 'usuarios' }} registrados. Sin acciones de edición ni borrado.</p>
+      </div>
+    </div>
+
+    @if (errorUsuarios()) {
+      <p role="alert" class="notice warn">{{ errorUsuarios() }}</p>
+    }
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Listado de usuarios en solo lectura">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Correo</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="num">Movimientos</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of usuarios(); track u.id) {
+            <tr>
+              <td>{{ u.nombre || 'Sin nombre' }}</td>
+              <td>{{ u.correo }}</td>
+              <td><span class="rol-tag">{{ u.rol }}</span></td>
+              <td>{{ u.deleted_at ? 'Inactivo' : 'Activo' }}</td>
+              <td class="num">{{ u.movimientos_count }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty">No hay usuarios para mostrar.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

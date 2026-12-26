@@ -29,14 +29,19 @@ export class App implements OnInit {
     {route:'/grupos',label:'Espacios'}, {route:'/presupuestos',label:'Presupuestos'}, {route:'/recurrentes',label:'Fijos'},
     {route:'/deudas',label:'Deudas'}, {route:'/metas',label:'Metas'}, {route:'/reportes',label:'Reportes'},{route:'/ia',label:'Asistente IA'},{route:'/avisos',label:'Notificaciones'},
   ];
-  readonly adminLinks = [{route:'/admin',label:'Administración'},{route:'/estadisticas',label:'Estadísticas'},{route:'/configuracion',label:'Configuración'}];
+  readonly adminLinks = [{route:'/admin',label:'Administración'},{route:'/auditoria',label:'Auditoría'},{route:'/estadisticas',label:'Estadísticas'},{route:'/configuracion',label:'Configuración'}];
+  readonly auditorLinks = [{route:'/auditoria',label:'Auditoría'},{route:'/estadisticas',label:'Estadísticas'}];
   constructor(){
     this.theme.aplicarTema(this.tema()); this.applyAccessibility();
     this.router.events.pipe(filter(e=>e instanceof NavigationEnd)).subscribe(()=>{this.setMobile(false);this.userMenuOpen.set(false);});
     // Las monedas de presentación disponibles vienen del servidor (las que tienen tasa de referencia).
     effect(()=>{if(this.auth.usuario()?.id&&!this.auth.isAdmin())this.currency.load();});
   }
-  get visibleLinks(){return this.auth.isAdmin()?[...this.adminLinks,...this.links]:this.links;}
+  get visibleLinks(){
+    if (this.auth.isAdmin()) return [...this.adminLinks, ...this.links];
+    if (this.auth.isAuditor()) return [...this.auditorLinks, ...this.links];
+    return this.links;
+  }
   ngOnInit(){this.configuration.obtenerConfiguracion().subscribe({next:c=>this.brand.set(c.nombre_sistema?.trim()||'Asistente Financiero'),error:()=>{}});}
   get showLayout(){return !!this.auth.usuario() && !this.currentUrl().startsWith('/login');}
   get displayName(){return this.auth.usuario()?.nombre||this.auth.usuario()?.correo||'Mi perfil';}

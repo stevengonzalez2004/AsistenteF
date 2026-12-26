@@ -76,7 +76,7 @@ extension _Finance on _HomeState {
         ? Icons.north_east
         : Icons.swap_horiz,
     value: money(m['monto'], m['moneda']),
-    actions: edit && m['editable'] == true
+    actions: edit && !isAuditor && m['editable'] == true
         ? [
             action('Editar', () => movement(m['tipo'], m)),
             action(
@@ -115,27 +115,30 @@ extension _Finance on _HomeState {
     ];
   }
 
-  List<Widget> register() => [
-    tile(
-      'Ingreso',
-      'Dinero recibido',
-      icon: Icons.south_west,
-      tap: () => movement('INGRESO'),
-    ),
-    tile(
-      'Gasto',
-      'Pago o compra',
-      icon: Icons.north_east,
-      tap: () => movement('GASTO'),
-    ),
-    tile(
-      'Transferencia',
-      'Entre mis carteras',
-      icon: Icons.swap_horiz,
-      tap: transfer,
-    ),
-  ];
+  List<Widget> register() => isAuditor
+      ? auditView()
+      : [
+          tile(
+            'Ingreso',
+            'Dinero recibido',
+            icon: Icons.south_west,
+            tap: () => movement('INGRESO'),
+          ),
+          tile(
+            'Gasto',
+            'Pago o compra',
+            icon: Icons.north_east,
+            tap: () => movement('GASTO'),
+          ),
+          tile(
+            'Transferencia',
+            'Entre mis carteras',
+            icon: Icons.swap_horiz,
+            tap: transfer,
+          ),
+        ];
   Future<void> transfer() async {
+    if (isAuditor) return;
     if (personal.length < 2) {
       go('Carteras');
       return;
@@ -166,24 +169,26 @@ extension _Finance on _HomeState {
   }
 
   List<Widget> accounts() => [
-    add(
-      'Nueva cartera',
-      () => entry('Nueva cartera', [
-        name(),
-        amount('saldo_inicial'),
-        currency,
-      ], 'finanzas/carteras'),
-    ),
-    if (personal.length > 1)
-      action('Transferir', transfer)
-    else
-      empty('Crea dos carteras para transferir.'),
+    if (!isAuditor)
+      add(
+        'Nueva cartera',
+        () => entry('Nueva cartera', [
+          name(),
+          amount('saldo_inicial'),
+          currency,
+        ], 'finanzas/carteras'),
+      ),
+    if (!isAuditor)
+      if (personal.length > 1)
+        action('Transferir', transfer)
+      else
+        empty('Crea dos carteras para transferir.'),
     for (final w in wallets)
       tile(
         w['nombre'],
         w['moneda'],
         value: money(w['saldo_actual'], w['moneda']),
-        actions: personal.contains(w)
+        actions: !isAuditor && personal.contains(w)
             ? [
                 action(
                   'Editar',
@@ -208,23 +213,24 @@ extension _Finance on _HomeState {
       ),
   ];
   List<Widget> budgets() => [
-    add(
-      'Nuevo presupuesto',
-      () => entry(
-        'Presupuesto',
-        [
-          category(true),
-          amount('limite'),
-          Field('mes', 'Mes · AAAA-MM', initial: month),
-          currency,
-        ],
-        'finanzas/presupuestos',
-        prepare: (b) {
-          if (b['categoria_id'] == 'all') b['categoria_id'] = null;
-        },
+    if (!isAuditor)
+      add(
+        'Nuevo presupuesto',
+        () => entry(
+          'Presupuesto',
+          [
+            category(true),
+            amount('limite'),
+            Field('mes', 'Mes · AAAA-MM', initial: month),
+            currency,
+          ],
+          'finanzas/presupuestos',
+          prepare: (b) {
+            if (b['categoria_id'] == 'all') b['categoria_id'] = null;
+          },
+        ),
       ),
-    ),
-    ...budgetCards(true),
+    ...budgetCards(!isAuditor),
   ];
   List<Widget> budgetCards([bool edit = false]) => [
     if (rows(panel['presupuestos']).isEmpty)
@@ -277,11 +283,16 @@ extension _Finance on _HomeState {
     method: g == null ? 'POST' : 'PATCH',
   );
   List<Widget> savings() => [
-    add('Nueva meta', () => goal()),
+    if (!isAuditor) add('Nueva meta', () => goal()),
     ...goalCards(true),
   ];
   List<Widget> goalCards([bool edit = false]) => [
-    if (goals.isEmpty) empty('Crea una meta para seguir tu ahorro.'),
+    if (goals.isEmpty)
+      empty(
+        isAuditor
+            ? 'Sin metas registradas.'
+            : 'Crea una meta para seguir tu ahorro.',
+      ),
     for (final g in goals)
       tile(
         g['nombre'],
@@ -290,15 +301,16 @@ extension _Finance on _HomeState {
         value: '${g["porcentaje"]}%',
         actions: edit
             ? [
-                action('Editar', () => goal(g)),
-                action(
-                  'Aportar',
-                  () => entry(
-                    'Aportar a ${g["nombre"]}',
-                    [account(), amount()],
-                    'finanzas/metas/${g["id"]}/aportes',
+                if (!isAuditor) action('Editar', () => goal(g)),
+                if (!isAuditor)
+                  action(
+                    'Aportar',
+                    () => entry(
+                      'Aportar a ${g["nombre"]}',
+                      [account(), amount()],
+                      'finanzas/metas/${g["id"]}/aportes',
+                    ),
                   ),
-                ),
                 action(
                   'Historial',
                   () => history('metas/${g["id"]}/aportes', 'Aportes'),
@@ -308,26 +320,27 @@ extension _Finance on _HomeState {
       ),
   ];
   List<Widget> debts() => [
-    add(
-      'Nueva deuda',
-      () => entry('Deuda', [
-        name(),
-        const Field('contraparte', 'Persona o entidad'),
-        const Field(
-          'tipo',
-          'Tipo',
-          choices: {'PAGAR': 'Por pagar', 'COBRAR': 'Por cobrar'},
-        ),
-        amount(),
-        currency,
-        const Field(
-          'fecha_vencimiento',
-          'Vencimiento',
-          date: true,
-          optional: true,
-        ),
-      ], 'finanzas/deudas'),
-    ),
+    if (!isAuditor)
+      add(
+        'Nueva deuda',
+        () => entry('Deuda', [
+          name(),
+          const Field('contraparte', 'Persona o entidad'),
+          const Field(
+            'tipo',
+            'Tipo',
+            choices: {'PAGAR': 'Por pagar', 'COBRAR': 'Por cobrar'},
+          ),
+          amount(),
+          currency,
+          const Field(
+            'fecha_vencimiento',
+            'Vencimiento',
+            date: true,
+            optional: true,
+          ),
+        ], 'finanzas/deudas'),
+      ),
     if (rows(panel['deudas']).isEmpty) empty(),
     for (final d in rows(panel['deudas']))
       tile(
@@ -335,7 +348,7 @@ extension _Finance on _HomeState {
         '${d["tipo"]} · ${d["contraparte"]} · ${d["fecha_vencimiento"] ?? d["estado"]}',
         value: money(d['pendiente'], d['moneda']),
         actions: [
-          if (d['estado'] == 'PENDIENTE')
+          if (!isAuditor && d['estado'] == 'PENDIENTE')
             action(
               'Abonar',
               () => entry('Abono · ${d["nombre"]}', [
@@ -384,14 +397,14 @@ extension _Finance on _HomeState {
     method: r == null ? 'POST' : 'PUT',
   );
   List<Widget> recurring() => [
-    add('Nuevo recordatorio', () => reminder()),
+    if (!isAuditor) add('Nuevo recordatorio', () => reminder()),
     if (rows(panel['recurrentes']).isEmpty) empty(),
     for (final r in rows(panel['recurrentes']))
       tile(
         r['nombre'],
         '${r["proxima_fecha"]} · ${r["activo"] ? r["frecuencia"] : "Inactivo"}',
         value: money(r['monto'], r['moneda']),
-        actions: !r['activo']
+        actions: isAuditor || !r['activo']
             ? []
             : [
                 action('Editar', () => reminder(r)),

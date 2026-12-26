@@ -3,6 +3,7 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { FinanceService } from '../../core/finance.service';
 import { CurrencyService, formatCurrency } from '../../core/currency.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -29,6 +30,8 @@ export class MovementJournal implements OnInit {
   private readonly financeApi = inject(FinanceService);
   private readonly fb = inject(FormBuilder);
   private readonly snackbar = inject(SnackbarService);
+  readonly auth = inject(AuthService);
+  get isAuditor(): boolean { return Boolean(this.auth.isAuditor?.()); }
   readonly moneda = inject(CurrencyService);
 
   private readonly walletList = signal<Wallet[]>([]);
@@ -86,6 +89,7 @@ export class MovementJournal implements OnInit {
   }
 
   open(): void {
+    if (this.auth.isAuditor?.()) return;
     this.error.set('');
     this.form.reset({ tipo: 'GASTO', descripcion: '', categoria: 'Otros', categoriaPersonalizada: '', monto: '', cuenta: this.wallets.length === 1 ? this.wallets[0].nombre : '' });
     this.abierto.set(true);
@@ -110,7 +114,7 @@ export class MovementJournal implements OnInit {
   }
 
   submit(): void {
-    if (this.guardando()) return;
+    if (this.guardando() || this.auth.isAuditor?.()) return;
     this.updateCustomCategory();
     if (this.form.invalid) { this.form.markAllAsTouched(); this.error.set('Elige una cartera, una categoría y un monto mayor que cero con hasta dos decimales.'); return; }
     const v = this.form.getRawValue();

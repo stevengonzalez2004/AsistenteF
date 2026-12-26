@@ -33,6 +33,7 @@ export class FinancePage {
   readonly api = inject(FinanceService);
   private readonly cdr = inject(ChangeDetectorRef);
   readonly auth = inject(AuthService);
+  get isAuditor(): boolean { return Boolean(this.auth.isAuditor?.()); }
   readonly moneda = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -58,7 +59,7 @@ export class FinancePage {
   confirmAction(){const action=this.confirmation?.proceed;this.confirmation=null;action?.();}
   private loadGeneration = 0;
   @ViewChild(MovementJournal) private journal?: MovementJournal;
-  openMovement(){this.closeDialogs();this.journal?.open();}
+  openMovement(){if(this.auth.isAuditor?.())return;this.closeDialogs();this.journal?.open();}
   readonly titles: Record<FinanceSection, string> = {panel:'Panel general',carteras:'Mis carteras y diario',presupuestos:'Presupuestos',recurrentes:'Ingresos y gastos fijos',deudas:'Deudas y cobros',metas:'Metas de ahorro',grupos:'Gastos compartidos'};
   readonly descriptions: Record<FinanceSection, string> = {
     panel:'Todo tu dinero en la moneda que elijas arriba, con la tasa y la fecha a la vista.',carteras:'Tus carteras y lo último que pasó con tu plata, en un solo lugar.',
@@ -203,12 +204,12 @@ export class FinancePage {
   get formCurrency(): string {return this.section==='recurrentes'?this.walletCurrency(this.form.cuenta_id):this.editingId?this.editingCurrency:this.form.moneda;}
   private editingCurrency = '';
   get formTitle(): string {return this.editingId?'Editar registro':({carteras:'Crear nueva cartera',presupuestos:'Nuevo presupuesto',recurrentes:'Nuevo recordatorio',deudas:'Nueva deuda o cobro',metas:'Nueva meta',grupos:'Nuevo grupo',panel:'Nuevo registro'} as Record<FinanceSection,string>)[this.section];}
-  openForm(){this.closeDialogs();this.form=this.emptyForm();this.formOpen=true;this.error='';setTimeout(()=>document.getElementById('entry-first')?.focus());}
+  openForm(){if(this.auth.isAuditor?.())return;this.closeDialogs();this.form=this.emptyForm();this.formOpen=true;this.error='';setTimeout(()=>document.getElementById('entry-first')?.focus());}
   cancelForm(){this.formOpen=false;this.editingId=null;}
   editBudget(b:Budget){this.closeDialogs();this.form={...this.emptyForm(),categoria_id:String(b.categoria_id),mes:b.mes.slice(0,7),monto:String(b.limite)};this.editingCurrency=b.moneda;this.editingId=b.id;this.formOpen=true;}
   editRecurring(r:Recurring){this.closeDialogs();this.form={...this.emptyForm(),nombre:r.nombre,tipo:r.tipo,monto:String(r.monto),categoria_id:String(r.categoria_id),cuenta_id:String(r.cuenta_id),frecuencia:r.frecuencia,fecha:r.proxima_fecha.slice(0,10)};this.editingCurrency=r.moneda;this.editingId=r.id;this.formOpen=true;}
   submit(form:NgForm){
-    if(this.busy)return;this.error='';form.control.markAllAsTouched();if(form.invalid){this.error='Revisa los campos obligatorios y sus formatos.';return;}
+    if(this.busy||this.auth.isAuditor?.())return;this.error='';form.control.markAllAsTouched();if(form.invalid){this.error='Revisa los campos obligatorios y sus formatos.';return;}
     const f=this.form;const isGroup=this.section==='grupos';
     if(!isGroup&&!moneyIsValid(f.monto||'0',this.section==='carteras')){this.error='Escribe un importe válido con máximo dos decimales.';return;}
     if(this.section!=='presupuestos'&&f.nombre.trim().length<2){this.error='El nombre debe tener al menos 2 caracteres.';return;}
@@ -233,13 +234,14 @@ export class FinancePage {
     request.pipe(takeUntilDestroyed(this.destroyRef),finalize(()=>{this.busy=false;this.cdr.markForCheck();})).subscribe({next:()=>{done?.();this.notice=message;this.load();},error:e=>{this.showError(e);failed?.(e as ApiError);}});
   }
   remove(kind:'presupuestos'|'recurrentes'|'deudas'|'metas',id:number,label:string){
-    if(this.busy)return;const action=kind==='recurrentes'?'Desactivar':'Eliminar';
+    if(this.busy||this.auth.isAuditor?.())return;const action=kind==='recurrentes'?'Desactivar':'Eliminar';
     this.confirmation={message:`${action} «${label}»? ${kind==='deudas'?'Solo se permite si no tiene abonos.':kind==='metas'?'Solo se permite sin saldo ni aportes. La cartera se conserva.':''}`,proceed:()=>this.mutate(this.api.delete(`${kind}/${id}`),`${action==='Desactivar'?'Recordatorio desactivado':'Registro eliminado'}.`)};
   }
-  confirmRecurring(r:Recurring){if(this.busy||!r.vencido)return;this.confirmation={message:`Registrar ${r.tipo.toLowerCase()} de ${this.fmt(r.monto,r.moneda)} en «${r.cuenta}» por «${r.nombre}», con vencimiento ${this.date(r.proxima_fecha)}?`,proceed:()=>this.mutate(this.api.post(`recurrentes/${r.id}/confirmar`,{fecha_prevista:r.proxima_fecha.slice(0,10),confirmar:true}),'Movimiento registrado y próximo vencimiento actualizado.')};}
+  confirmRecurring(r:Recurring){if(this.busy||!r.vencido||this.auth.isAuditor?.())return;this.confirmation={message:`Registrar ${r.tipo.toLowerCase()} de ${this.fmt(r.monto,r.moneda)} en «${r.cuenta}» por «${r.nombre}», con vencimiento ${this.date(r.proxima_fecha)}?`,proceed:()=>this.mutate(this.api.post(`recurrentes/${r.id}/confirmar`,{fecha_prevista:r.proxima_fecha.slice(0,10),confirmar:true}),'Movimiento registrado y próximo vencimiento actualizado.')};}
 
   // ---- Abonos y aportes --------------------------------------------------
   openMoneyAction(kind:'abono'|'aporte',item:Debt|Goal){
+    if(this.auth.isAuditor?.())return;
     this.closeDialogs();this.action=this.emptyAction();this.error='';
     this.selectedAction={kind,id:item.id,nombre:item.nombre,moneda:item.moneda,limite:kind==='abono'?(item as Debt).pendiente:(item as Goal).restante,walletId:kind==='aporte'?(item as Goal).cuenta_id:undefined};
   }
@@ -270,7 +272,7 @@ export class FinancePage {
   showHistory(kind:'deudas'|'metas',id:number,name:string){this.historyTitle=`${kind==='deudas'?'Abonos':'Aportes'} · ${name}`;this.history=null;this.historyLoading=true;this.api.get<HistoryEntry[]>(`${kind}/${id}/${kind==='deudas'?'abonos':'aportes'}`).pipe(takeUntilDestroyed(this.destroyRef),finalize(()=>{this.historyLoading=false;this.cdr.markForCheck();})).subscribe({next:r=>this.history=r,error:e=>this.showError(e)});}
 
   // ---- Transferencias entre carteras ------------------------------------
-  openTransfer(origin?: Wallet){this.closeDialogs();this.transfer={...this.emptyTransfer(),origen_id:origin?String(origin.id):''};this.transferOpen=true;this.error='';}
+  openTransfer(origin?: Wallet){if(this.auth.isAuditor?.())return;this.closeDialogs();this.transfer={...this.emptyTransfer(),origen_id:origin?String(origin.id):''};this.transferOpen=true;this.error='';}
   get transferCurrencies(): {from: string; to: string} {return {from:this.walletCurrency(this.transfer.origen_id),to:this.walletCurrency(this.transfer.destino_id)};}
   get transferConverts(): boolean {return !!this.transfer.origen_id&&!!this.transfer.destino_id&&this.transferCurrencies.from!==this.transferCurrencies.to;}
   resetTransferQuote(){this.transferQuote=null;}
@@ -291,6 +293,7 @@ export class FinancePage {
   // ---- Conversión explícita de una cartera -----------------------------
   conversionTargets(): readonly {codigo: string; nombre: string}[] {return this.moneda.presentables().filter(c=>c.codigo!==this.conversionWallet?.moneda);}
   openConversion(w: Wallet){
+    if(this.auth.isAuditor?.())return;
     this.closeDialogs();this.conversionWallet=w;this.conversionTarget=this.conversionTargets()[0]?.codigo||'';this.conversionAccepted=false;this.conversions=[];this.error='';
     this.api.get<Conversion[]>(`carteras/${w.id}/conversiones`).pipe(takeUntilDestroyed(this.destroyRef),finalize(()=>this.cdr.markForCheck())).subscribe({next:r=>this.conversions=r,error:()=>{}});
   }
@@ -315,7 +318,7 @@ export class FinancePage {
     if(!this.group)return;const groupId=this.group.grupo.id;const endpoint=`grupos/${groupId}/${path}`;const operation=idempotent?this.operationKey(endpoint,data):null;
     this.mutate(this.api.post(endpoint,{...data,...(operation?{idempotencia:operation.key}:{})}),message,()=>{if(operation)sessionStorage.removeItem(operation.storage);this.openGroup(groupId);});
   }
-  addMember(form:NgForm){if(this.busy)return;form.control.markAllAsTouched();if(form.invalid)return;this.groupMutation('miembros',{correo:this.action.correo.trim().toLowerCase()},'Persona agregada al grupo.');}
-  addExpense(form:NgForm){if(this.busy)return;form.control.markAllAsTouched();if(form.invalid||!moneyIsValid(this.action.monto)||this.action.descripcion.trim().length<2){this.error='Revisa la descripción, la fecha y el importe del gasto.';return;}this.groupMutation('gastos',{descripcion:this.action.descripcion.trim(),monto:this.action.monto,fecha:this.action.fecha},'Gasto compartido registrado y repartido.',true);}
-  settle(form:NgForm){if(this.busy)return;form.control.markAllAsTouched();if(form.invalid||!moneyIsValid(this.settlementAmount)){this.error='Selecciona una persona e indica un importe válido.';return;}this.confirmation={message:'Confirma que ya realizaste este pago por tu cuenta. Aquí solo quedará constancia: no se mueve dinero de tus carteras.',proceed:()=>this.groupMutation('liquidaciones',{hacia_id:Number(this.action.hacia_id),monto:this.settlementAmount,confirmar:true},'Liquidación registrada en el grupo.',true)};}
+  addMember(form:NgForm){if(this.busy||this.auth.isAuditor?.())return;form.control.markAllAsTouched();if(form.invalid)return;this.groupMutation('miembros',{correo:this.action.correo.trim().toLowerCase()},'Persona agregada al grupo.');}
+  addExpense(form:NgForm){if(this.busy||this.auth.isAuditor?.())return;form.control.markAllAsTouched();if(form.invalid||!moneyIsValid(this.action.monto)||this.action.descripcion.trim().length<2){this.error='Revisa la descripción, la fecha y el importe del gasto.';return;}this.groupMutation('gastos',{descripcion:this.action.descripcion.trim(),monto:this.action.monto,fecha:this.action.fecha},'Gasto compartido registrado y repartido.',true);}
+  settle(form:NgForm){if(this.busy||this.auth.isAuditor?.())return;form.control.markAllAsTouched();if(form.invalid||!moneyIsValid(this.settlementAmount)){this.error='Selecciona una persona e indica un importe válido.';return;}this.confirmation={message:'Confirma que ya realizaste este pago por tu cuenta. Aquí solo quedará constancia: no se mueve dinero de tus carteras.',proceed:()=>this.groupMutation('liquidaciones',{hacia_id:Number(this.action.hacia_id),monto:this.settlementAmount,confirmar:true},'Liquidación registrada en el grupo.',true)};}
 }

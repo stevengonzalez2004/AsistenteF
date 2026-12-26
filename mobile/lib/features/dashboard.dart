@@ -9,6 +9,34 @@ extension _Overview on _HomeState {
       ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
     ),
     const SizedBox(height: 14),
+    if (isAuditor)
+      box(
+        Row(
+          children: [
+            Icon(
+              Icons.visibility_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Modo AUDITOR · Solo lectura',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    'Las operaciones de escritura están deshabilitadas.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            action('Auditoría', () => go('Auditoría')),
+          ],
+        ),
+      ),
     Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -81,33 +109,39 @@ extension _Overview on _HomeState {
       ),
     ),
     const SizedBox(height: 16),
-    Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        for (final a in [
-          ('Ingreso', Icons.south_west),
-          ('Gasto', Icons.north_east),
-          ('Transferir', Icons.swap_horiz),
-        ])
-          Expanded(
-            child: Column(
-              children: [
-                IconButton.filledTonal(
-                  onPressed: () => a.$1 == 'Transferir'
-                      ? transfer()
-                      : movement(a.$1.toUpperCase()),
-                  icon: Icon(a.$2),
-                ),
-                Text(a.$1),
-              ],
+    if (!isAuditor)
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final a in [
+            ('Ingreso', Icons.south_west),
+            ('Gasto', Icons.north_east),
+            ('Transferir', Icons.swap_horiz),
+          ])
+            Expanded(
+              child: Column(
+                children: [
+                  IconButton.filledTonal(
+                    onPressed: () => a.$1 == 'Transferir'
+                        ? transfer()
+                        : movement(a.$1.toUpperCase()),
+                    icon: Icon(a.$2),
+                  ),
+                  Text(a.$1),
+                ],
+              ),
             ),
-          ),
-      ],
-    ),
+        ],
+      ),
     heading('Evolución mensual'),
     chart(),
     heading('Movimientos recientes'),
-    if (movements.isEmpty) empty('Registra un ingreso para empezar.'),
+    if (movements.isEmpty)
+      empty(
+        isAuditor
+            ? 'Sin movimientos para mostrar.'
+            : 'Registra un ingreso para empezar.',
+      ),
     for (final m in movements.take(4)) movementTile(m, false),
     if (!hidden) ...[
       heading('Presupuestos'),

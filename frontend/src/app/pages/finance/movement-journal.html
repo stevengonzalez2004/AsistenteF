@@ -20,12 +20,12 @@
         <div class="row-text"><strong class="clamp">{{m.descripcion||m.categoria||m.tipo}}</strong><small class="clamp">{{detail(m)}}</small></div>
         <div class="amount"><strong class="num" [class.positive]="m.tipo==='INGRESO'">{{sign(m)}}{{show(m.monto,m.moneda)}}</strong>@if(original(m); as o){<small class="num">{{o}}</small>}@if(m.monto_destino&&m.moneda_destino&&m.moneda_destino!==m.moneda){<small class="num">llegan {{show(m.monto_destino,m.moneda_destino)}}</small>}</div>
       </article>
-    }@empty{@if(!cargando()){<p class="empty">{{movimientos().length?'No hay movimientos con estos filtros.':'Tus movimientos aparecerán aquí. Usa «Nuevo movimiento» para registrar el primero.'}}</p>}}
+    }@empty{@if(!cargando()){<p class="empty">{{movimientos().length?'No hay movimientos con estos filtros.':isAuditor?'No hay movimientos registrados.':'Tus movimientos aparecerán aquí. Usa «Nuevo movimiento» para registrar el primero.'}}</p>}}
   </div>
   @if(filtrados().length>visibles()){<button type="button" class="more" (click)="visibles.set(visibles()+12)">Ver más ({{filtrados().length-visibles()}})</button>}
 </section>
 
-@if(abierto()){
+@if(abierto()&&!isAuditor){
   <div class="overlay"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="movement-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="close()">
     <header class="dialog-head"><h2 id="movement-title">Nuevo movimiento</h2><button type="button" class="icon-button" (click)="close()" [disabled]="guardando()" aria-label="Cerrar">×</button></header>
     @if(error()){<p class="feedback" role="alert">{{error()}}</p>}

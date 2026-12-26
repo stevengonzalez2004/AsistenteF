@@ -10,6 +10,10 @@ export const adminGuard: CanActivateFn = () => {
     return true;
   }
 
+  if (auth.getToken() && auth.isAuditor?.()) {
+    return router.createUrlTree(['/auditoria']);
+  }
+
   // Un usuario con sesión pero sin rol de administrador vuelve a su panel.
   if (auth.getToken() && auth.isUser()) {
     return router.createUrlTree(['/panel']);

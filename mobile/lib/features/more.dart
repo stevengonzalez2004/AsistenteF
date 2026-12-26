@@ -27,6 +27,7 @@ extension _Other on _HomeState {
         'Recordatorios': Icons.event_repeat,
       },
       'Análisis y colaboración': {
+        if (canViewAudit) 'Auditoría': Icons.fact_check_outlined,
         'Reportes': Icons.bar_chart,
         'Asistente': Icons.auto_awesome_outlined,
         'Espacios': Icons.groups_outlined,
@@ -44,31 +45,36 @@ extension _Other on _HomeState {
     action('Cerrar sesión', logout),
   ];
   List<Widget> notices() => [
-    action('Marcar todas como leídas', () => mark({'todos': true})),
+    if (!isAuditor)
+      action('Marcar todas como leídas', () => mark({'todos': true})),
     if (rows(alerts['items']).isEmpty) empty('Sin notificaciones.'),
     for (final a in rows(alerts['items']))
       tile(
         a['mensaje'],
         a['fecha'].substring(0, 10),
         icon: a['leido'] ? Icons.done_all : Icons.mark_email_unread_outlined,
-        actions: a['leido']
+        actions: isAuditor || a['leido']
             ? []
             : [
                 action('Marcar como leída', () => mark({'id': a['id']})),
               ],
       ),
   ];
-  void mark(RecordData b) => run(() async {
-    await api.request('finanzas/avisos', b, 'PATCH');
-    await load();
-  });
+  void mark(RecordData b) {
+    if (isAuditor) return;
+    run(() async {
+      await api.request('finanzas/avisos', b, 'PATCH');
+      await load();
+    });
+  }
   List<Widget> personalInfo() => [
     tile(profile['nombre'], profile['correo'], icon: Icons.person_outline),
-    action('Editar perfil', () => update(false)),
-    action('Cambiar contraseña', () => update(true)),
+    if (!isAuditor) action('Editar perfil', () => update(false)),
+    if (!isAuditor) action('Cambiar contraseña', () => update(true)),
     action('Cerrar sesión', logout),
   ];
   Future<void> update(bool password) async {
+    if (isAuditor) return;
     final b = await formSheet(
       context,
       password ? 'Cambiar contraseña' : 'Editar perfil',
@@ -109,24 +115,27 @@ extension _Other on _HomeState {
       value: Theme.of(context).brightness == Brightness.dark,
       onChanged: widget.theme,
     ),
-    SwitchListTile(
-      title: const Text('Alertas financieras'),
-      value: alerts['alertas'],
-      onChanged: (v) => mark({'alertas': v}),
-    ),
-    action(
-      'Moneda · ${profile["moneda"]}',
-      () => entry(
-        'Moneda de presentación',
-        [currency],
-        'finanzas/preferencias',
-        method: 'PATCH',
+    if (!isAuditor)
+      SwitchListTile(
+        title: const Text('Alertas financieras'),
+        value: alerts['alertas'],
+        onChanged: (v) => mark({'alertas': v}),
       ),
-    ),
-    action('Cambiar contraseña', () => update(true)),
+    if (!isAuditor)
+      action(
+        'Moneda · ${profile["moneda"]}',
+        () => entry(
+          'Moneda de presentación',
+          [currency],
+          'finanzas/preferencias',
+          method: 'PATCH',
+        ),
+      ),
+    if (!isAuditor) action('Cambiar contraseña', () => update(true)),
     action('Cerrar sesión', logout),
   ];
   Future<void> ask([String? suggestion]) async {
+    if (isAuditor) return;
     final b = await formSheet(context, 'Consultar mis finanzas', [
       Field('pregunta', 'Pregunta', initial: suggestion ?? ''),
     ], submit: 'Consultar');
@@ -139,21 +148,24 @@ extension _Other on _HomeState {
 
   List<Widget> assistant() => [
     heading('Asistente financiero'),
-    const Text(
-      'Cálculos locales. Si Groq está activo, recibe un resumen del tema consultado. No ejecuta pagos.',
+    Text(
+      isAuditor
+          ? 'Modo AUDITOR · Historial en solo lectura. No puedes enviar nuevas consultas.'
+          : 'Cálculos locales. Si Groq está activo, recibe un resumen del tema consultado. No ejecuta pagos.',
     ),
-    Wrap(
-      children: [
-        for (final q in [
-          '¿Cuánto gasté?',
-          'Comparar meses',
-          '¿Cómo van mis metas?',
-          'Mis presupuestos',
-        ])
-          action(q, () => ask(q)),
-      ],
-    ),
-    add('Nueva pregunta', () => ask()),
+    if (!isAuditor)
+      Wrap(
+        children: [
+          for (final q in [
+            '¿Cuánto gasté?',
+            'Comparar meses',
+            '¿Cómo van mis metas?',
+            'Mis presupuestos',
+          ])
+            action(q, () => ask(q)),
+        ],
+      ),
+    if (!isAuditor) add('Nueva pregunta', () => ask()),
     for (final c in chat.reversed) tile(c['pregunta'], c['respuesta']),
   ];
 }

@@ -1,4 +1,4 @@
-export type RolUsuario = 'ADMIN' | 'ADMINISTRADOR' | 'USER' | 'USUARIO' | string;
+export type RolUsuario = 'ADMIN' | 'ADMINISTRADOR' | 'AUDITOR' | 'USER' | 'USUARIO' | string;
 
 export interface Usuario {
   id: number;
@@ -373,4 +373,38 @@ export interface IaChatMensaje {
   rol: 'user' | 'ia';
   texto: string;
   timestamp: string;
+}
+
+// ==========================================
+// Módulo de Auditoría (solo lectura)
+// ==========================================
+
+export interface AuditoriaResumen {
+  totalEventos: number;
+  eventosUltimas24h: number;
+  usuariosPorRol: {
+    USUARIO: number;
+    ADMINISTRADOR: number;
+    AUDITOR: number;
+  };
+  accionesFrecuentes: { accion: string; cantidad: number }[];
+}
+
+export interface AuditoriaEvento {
+  id: number;
+  usuario_id: number | null;
+  usuario_nombre: string | null;
+  usuario_correo: string | null;
+  usuario_rol: RolUsuario | null;
+  accion: string;
+  entidad: string;
+  entidad_id: string | number | null;
+  detalle: unknown;
+  creado_en: string;
+}
+
+export interface AuditoriaBitacoraData {
+  resumen: AuditoriaResumen;
+  eventos: AuditoriaEvento[];
+  meta: PaginatedMeta;
 }

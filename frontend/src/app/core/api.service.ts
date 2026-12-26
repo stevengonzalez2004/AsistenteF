@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import {
   ApiResponse,
+  AuditoriaBitacoraData,
   BalanceUsuario,
   Configuracion,
   CrearMovimientoPayload,
@@ -187,6 +188,15 @@ export class ApiService {
   obtenerDashboardAdmin(moneda = 'USD'): Observable<DashboardAdminData> {
     return this.http
       .get<ApiResponse<DashboardAdminData>>(`${API_URL}/reportes/web/dashboard-admin`, { params: { moneda } })
+      .pipe(map((response) => response.data));
+  }
+
+  obtenerBitacoraAuditoria(
+    params: { page?: number; limit?: number; accion?: string; entidad?: string } = {},
+  ): Observable<AuditoriaBitacoraData> {
+    const httpParams = this.buildHttpParams(params as Record<string, unknown>);
+    return this.http
+      .get<ApiResponse<AuditoriaBitacoraData>>(`${API_URL}/reportes/auditoria`, { params: httpParams })
       .pipe(map((response) => response.data));
   }
 

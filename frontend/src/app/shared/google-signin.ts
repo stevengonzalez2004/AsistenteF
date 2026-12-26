@@ -34,7 +34,7 @@ export class GoogleSignin implements AfterViewInit {
     this.http.get<{enabled:boolean;clientId:string|null}>(environment.apiBaseUrl+'/auth/google/config').pipe(takeUntilDestroyed(this.destroy)).subscribe({next:async config=>{
       if(!config.enabled||!config.clientId){this.message.set('El acceso con Google estará disponible cuando se complete su configuración.');return;}
       try {await loadGoogle();if(this.destroy.destroyed)return;window.google!.accounts.id.initialize({client_id:config.clientId,auto_select:false,callback:response=>this.zone.run(()=>{
-        this.message.set('Verificando tu cuenta de Google…');this.auth.loginConGoogle(response.credential).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:()=>this.router.navigateByUrl(this.auth.isAdmin()?'/admin':'/panel'),error:e=>this.message.set(e?.error?.message||'No se pudo iniciar sesión con Google.')});
+        this.message.set('Verificando tu cuenta de Google…');this.auth.loginConGoogle(response.credential).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:()=>this.router.navigateByUrl(this.auth.isAdmin()?'/admin':this.auth.isAuditor?.()?'/auditoria':'/panel'),error:e=>this.message.set(e?.error?.message||'No se pudo iniciar sesión con Google.')});
       })});const dark=document.documentElement.getAttribute('data-theme')!=='claro';
       window.google!.accounts.id.renderButton(this.button.nativeElement,{theme:dark?'filled_black':'outline',size:'large',text:'continue_with',shape:'pill',width:Math.min(400,Math.max(200,this.button.nativeElement.clientWidth)),locale:'es'});this.ready.set(true);
       } catch {this.message.set('No se pudo cargar Google. Puedes entrar con correo y contraseña.');}

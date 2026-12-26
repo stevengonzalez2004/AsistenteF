@@ -31,6 +31,7 @@
 
                     <app-notice tipo="danger" [mensaje]="errorChat()" />
 
+                    @if (!isAuditor) {
                     @for(q of ['¿Cuánto gasté este mes?', '¿Cómo van mis metas?', 'Comparar con el mes anterior'];track q){<button mat-button (click)="preguntaActual.set(q)">{{q}}</button>}
                     <div class="chat-input-row">
                         <mat-form-field appearance="outline" class="chat-input">
@@ -47,6 +48,9 @@
                             <mat-icon>send</mat-icon>
                         </button>
                     </div>
+                    } @else {
+                    <p class="muted" role="status">Modo Auditor · Solo lectura. El envío de preguntas está deshabilitado; puedes consultar las pestañas de análisis.</p>
+                    }
                 </div>
             </mat-tab>
 

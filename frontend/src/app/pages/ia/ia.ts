@@ -11,6 +11,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { IaChatMensaje, IaRespuesta } from '../../core/models';
 import { Notice } from '../../shared/notice/notice';
 import { PanelCard } from '../../shared/panel-card/panel-card';
@@ -55,10 +56,12 @@ const SECCIONES: SeccionConfig[] = [
 export class Ia implements OnInit {
   private readonly api = inject(ApiService);
   private readonly http = inject(HttpClient);
+  readonly auth = inject(AuthService);
+  get isAuditor(): boolean { return Boolean(this.auth.isAuditor?.()); }
   readonly habilitada = signal(false);
   readonly estadoIA = signal('Consultando disponibilidad de IA…');
   ngOnInit(): void {
-    this.http.get<any>('/api/ia/historial').subscribe({next:r=>this.mensajes.set(r.data.flatMap((m:any)=>[{rol:'user',texto:m.pregunta,timestamp:m.fecha},{rol:'ia',texto:m.respuesta,timestamp:m.fecha}]))});
+    this.http.get<any>(environment.apiBaseUrl + '/ia/historial').subscribe({next:r=>this.mensajes.set(r.data.flatMap((m:any)=>[{rol:'user',texto:m.pregunta,timestamp:m.fecha},{rol:'ia',texto:m.respuesta,timestamp:m.fecha}]))});
     this.http.get<{data:{enabled:boolean;message:string}}>(environment.apiBaseUrl + '/ia/estado').subscribe({
       next: ({data}) => { this.habilitada.set(true); this.estadoIA.set(data.enabled?data.message:'Modo local · Cálculos con tus datos, sin conexión a Groq.'); },
       error: () => this.estadoIA.set('La IA no está disponible. Puedes seguir usando los módulos financieros.'),
@@ -113,7 +116,7 @@ export class Ia implements OnInit {
   }
 
   enviarPregunta(): void {
-    if (!this.habilitada()) return;
+    if (!this.habilitada() || this.auth.isAuditor?.()) return;
     const pregunta = this.preguntaActual().trim();
     if (!pregunta || this.enviandoPregunta()) return;
 

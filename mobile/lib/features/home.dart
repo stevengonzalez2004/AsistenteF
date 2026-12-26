@@ -36,8 +36,17 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> with WidgetsBindingObserver {
   Session get s => widget.session;
   Api get api => s.api;
-  RecordData profile = {}, panel = {}, alerts = {}, group = {};
+  RecordData profile = {},
+      panel = {},
+      alerts = {},
+      group = {},
+      auditLog = {},
+      globalMetrics = {};
   Rows movements = [], categories = [], invitations = [], chat = [];
+  String get role => (profile['rol'] ?? '').toString().toUpperCase();
+  bool get isAuditor => role == 'AUDITOR';
+  bool get canViewAudit =>
+      const ['AUDITOR', 'ADMIN', 'ADMINISTRADOR'].contains(role);
   Rows get wallets => rows(panel['carteras'] ?? []);
   Rows get goals => rows(panel['metas'] ?? []);
   Rows get personal => wallets
@@ -104,6 +113,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       }
     }
 
+    Future<RecordData> optionalMap(String path, String label) async {
+      try {
+        final data = await get(path);
+        if (data is! RecordData) {
+          throw const FormatException();
+        }
+        return data;
+      } catch (_) {
+        if (api.token == null) rethrow;
+        missing.add(label);
+        return {};
+      }
+    }
+
+    final userRole = (user['rol'] ?? '').toString().toUpperCase();
+    final userCanAudit = const [
+      'AUDITOR',
+      'ADMIN',
+      'ADMINISTRADOR',
+    ].contains(userRole);
     final result = await Future.wait<dynamic>([
       get('finanzas/panel?mes=$month'),
       get('finanzas/historial'),
@@ -111,6 +140,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       optional('finanzas/avisos', 'avisos', {'items': []}),
       optional('finanzas/invitaciones', 'invitaciones', []),
       optional('ia/historial', 'asistente', []),
+      if (userCanAudit)
+        optionalMap('reportes/auditoria?page=1&limit=25', 'auditoría'),
+      if (userCanAudit)
+        optionalMap('reportes/web/dashboard-admin', 'indicadores globales'),
     ]);
     final next = result.first;
     if (next is! RecordData ||
@@ -133,6 +166,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     alerts = result[3];
     invitations = rows(result[4]);
     chat = rows(result[5]);
+    auditLog = userCanAudit ? (result[6] as RecordData) : {};
+    globalMetrics = userCanAudit ? (result[7] as RecordData) : {};
+    if (userRole == 'AUDITOR' && page == 'Registrar') {
+      page = 'Auditoría';
+    }
     if (missing.isNotEmpty) {
       failed = true;
       message =
@@ -196,6 +234,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     String method = 'POST',
     String? detail,
   }) async {
+    if (isAuditor) {
+      setState(() {
+        failed = true;
+        message = 'Modo AUDITOR: cuenta de solo lectura.';
+      });
+      return;
+    }
     if (busy || pending) return;
     if (!await confirm(
       context,
@@ -219,6 +264,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     RecordData? defaults,
     void Function(RecordData)? prepare,
   }) async {
+    if (isAuditor) {
+      setState(() {
+        failed = true;
+        message = 'Modo AUDITOR: cuenta de solo lectura.';
+      });
+      return;
+    }
     if (pending || busy) return;
     final input = await formSheet(context, title, fields);
     if (input == null || !mounted) return;
@@ -345,10 +397,129 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       label: Text(title),
     ),
   );
+  List<Widget> auditView() {
+    final kpis = globalMetrics['kpis'] is RecordData
+        ? globalMetrics['kpis'] as RecordData
+        : const <String, dynamic>{};
+    String kpiValue(String key) {
+      final entry = kpis[key];
+      if (entry is RecordData && entry['valor'] != null) {
+        return entry['valor'].toString();
+      }
+      return '—';
+    }
+
+    final servidor = globalMetrics['servidor'] is RecordData
+        ? (globalMetrics['servidor'] as RecordData)['estado']?.toString() ?? '—'
+        : '—';
+    final baseDatos = globalMetrics['baseDatos'] is RecordData
+        ? (globalMetrics['baseDatos'] as RecordData)['estado']?.toString() ??
+              '—'
+        : '—';
+    final resumen = auditLog['resumen'] is RecordData
+        ? auditLog['resumen'] as RecordData
+        : const <String, dynamic>{};
+    final usuariosPorRol = resumen['usuariosPorRol'] is RecordData
+        ? resumen['usuariosPorRol'] as RecordData
+        : const <String, dynamic>{};
+    final accionesFrecuentes = resumen['accionesFrecuentes'] is List
+        ? (resumen['accionesFrecuentes'] as List).whereType<RecordData>()
+        : const <RecordData>[];
+    final eventos = auditLog['eventos'] is List
+        ? (auditLog['eventos'] as List).whereType<RecordData>().toList()
+        : const <RecordData>[];
+
+    return [
+      box(
+        Row(
+          children: [
+            Icon(
+              Icons.visibility_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isAuditor
+                        ? 'Modo AUDITOR · Solo lectura'
+                        : 'Panel de auditoría',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    isAuditor
+                        ? 'Supervisión global sin permisos de modificación.'
+                        : 'Resumen de eventos e indicadores de plataforma.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      heading('Indicadores globales'),
+      tile(
+        'Usuarios activos',
+        'Registrados: ${kpiValue('usuariosRegistrados')}',
+        value: kpiValue('usuariosActivos'),
+        icon: Icons.people_outline,
+      ),
+      tile(
+        'Movimientos totales',
+        'Actividad consolidada en plataforma',
+        value: kpiValue('cantidadMovimientos'),
+        icon: Icons.swap_vert,
+      ),
+      tile(
+        'Estado del sistema',
+        'Servidor: $servidor · Base de datos: $baseDatos',
+        icon: Icons.dns_outlined,
+      ),
+      heading('Resumen de bitácora'),
+      tile(
+        'Total de eventos',
+        'Últimas 24 h: ${resumen['eventosUltimas24h'] ?? '—'}',
+        value: (resumen['totalEventos'] ?? '—').toString(),
+        icon: Icons.fact_check_outlined,
+      ),
+      tile(
+        'Usuarios por rol',
+        'USUARIO: ${usuariosPorRol['USUARIO'] ?? 0} · ADMINISTRADOR: ${usuariosPorRol['ADMINISTRADOR'] ?? 0} · AUDITOR: ${usuariosPorRol['AUDITOR'] ?? 0}',
+        icon: Icons.badge_outlined,
+      ),
+      if (accionesFrecuentes.isNotEmpty)
+        tile(
+          'Acciones frecuentes',
+          accionesFrecuentes
+              .map((a) => '${a['accion'] ?? '—'} (${a['cantidad'] ?? 0})')
+              .join(' · '),
+          icon: Icons.analytics_outlined,
+        ),
+      heading('Eventos de bitácora'),
+      if (eventos.isEmpty) empty('Sin eventos de auditoría para mostrar.'),
+      for (final e in eventos)
+        tile(
+          '${e['accion'] ?? 'EVENTO'} · ${e['entidad'] ?? '—'}',
+          [
+            if ((e['usuario_correo'] ?? e['usuario_nombre']) != null)
+              '${e['usuario_correo'] ?? e['usuario_nombre']}${e['usuario_rol'] != null ? ' (${e['usuario_rol']})' : ''}',
+            if (e['creado_en'] != null) e['creado_en'].toString(),
+            if (e['detalle'] != null && e['detalle'].toString().isNotEmpty)
+              e['detalle'].toString(),
+          ].join(' · '),
+          icon: Icons.history,
+        ),
+    ];
+  }
+
   List<Widget> content() => switch (page) {
     'Inicio' => dashboard(),
     'Movimientos' => journal(),
-    'Registrar' => register(),
+    'Registrar' => isAuditor ? auditView() : register(),
+    'Auditoría' => canViewAudit ? auditView() : dashboard(),
     'Carteras' => accounts(),
     'Más' => more(),
     'Presupuestos' => budgets(),
@@ -365,7 +536,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   };
   @override
   Widget build(BuildContext context) {
-    const tabs = ['Inicio', 'Movimientos', 'Registrar', 'Carteras', 'Más'];
+    final tabs = isAuditor
+        ? const ['Inicio', 'Movimientos', 'Auditoría', 'Carteras', 'Más']
+        : const ['Inicio', 'Movimientos', 'Registrar', 'Carteras', 'Más'];
     final index = tabs.indexOf(page);
     final hasNotices = rows(
       alerts['items'] ?? [],
@@ -417,7 +590,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           icon: const Icon(Icons.close),
                         ),
                 ),
-              if (pending)
+              if (pending && !isAuditor)
                 ListTile(
                   title: const Text('Operación sin confirmar'),
                   subtitle: const Text(
@@ -468,24 +641,37 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           onDestinationSelected: (i) {
             if (!busy) go(tabs[i]);
           },
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.home_outlined),
               label: 'Inicio',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
               label: 'Movimientos',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.add_circle, size: 38, color: Color(0xff087f6b)),
-              label: 'Registrar',
-            ),
-            NavigationDestination(
+            if (isAuditor)
+              const NavigationDestination(
+                icon: Icon(Icons.fact_check_outlined),
+                label: 'Auditoría',
+              )
+            else
+              const NavigationDestination(
+                icon: Icon(
+                  Icons.add_circle,
+                  size: 38,
+                  color: Color(0xff087f6b),
+                ),
+                label: 'Registrar',
+              ),
+            const NavigationDestination(
               icon: Icon(Icons.account_balance_wallet_outlined),
               label: 'Carteras',
             ),
-            NavigationDestination(icon: Icon(Icons.grid_view), label: 'Más'),
+            const NavigationDestination(
+              icon: Icon(Icons.grid_view),
+              label: 'Más',
+            ),
           ],
         ),
       ),

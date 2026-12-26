@@ -21,16 +21,24 @@ class DeviceVault implements Vault {
 class Session {
   final Api api;
   final Vault vault;
-  Session(this.api, this.vault);
+  Session(this.api, this.vault) {
+    api.onTokensUpdated = (token, refreshToken) async {
+      await vault.set('session', token);
+      await vault.set('refresh_session', refreshToken);
+    };
+  }
   String pendingKey = '';
   bool sending = false;
   Future<void> restore() async {
     api.token = await vault.get('session');
+    api.refreshToken = await vault.get('refresh_session');
   }
 
   Future<void> clear() async {
     api.token = null;
+    api.refreshToken = null;
     await vault.set('session', null);
+    await vault.set('refresh_session', null);
   }
 
   Future<void> login(RecordData input) async {
@@ -39,7 +47,10 @@ class Session {
       throw 'Respuesta de sesión inválida.';
     }
     api.token = result['token'];
+    final rt = result['refreshToken'];
+    api.refreshToken = (rt is String && rt.isNotEmpty) ? rt : null;
     await vault.set('session', api.token);
+    await vault.set('refresh_session', api.refreshToken);
   }
 
   Future<RecordData?> pending() async {

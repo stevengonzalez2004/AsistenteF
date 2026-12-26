@@ -8,20 +8,23 @@ extension _Spaces on _HomeState {
     detail: 'Invitación · $state',
   );
   List<Widget> spaces() => [
-    add(
-      'Crear espacio',
-      () => entry('Nuevo espacio', [name(), currency], 'finanzas/grupos'),
-    ),
+    if (!isAuditor)
+      add(
+        'Crear espacio',
+        () => entry('Nuevo espacio', [name(), currency], 'finanzas/grupos'),
+      ),
     heading('Invitaciones'),
     if (invitations.isEmpty) empty('Sin invitaciones pendientes.'),
     for (final i in invitations)
       tile(
         i['nombre'],
         i['escritura'] ? 'Escritura' : 'Lectura',
-        actions: [
-          action('Aceptar', () => respond(i['id'], 'ACEPTADA')),
-          action('Rechazar', () => respond(i['id'], 'RECHAZADA')),
-        ],
+        actions: isAuditor
+            ? []
+            : [
+                action('Aceptar', () => respond(i['id'], 'ACEPTADA')),
+                action('Rechazar', () => respond(i['id'], 'RECHAZADA')),
+              ],
       ),
     heading('Mis espacios'),
     if (rows(panel['grupos']).isEmpty) empty(),
@@ -74,54 +77,55 @@ extension _Spaces on _HomeState {
     return [
       heading(g['nombre']),
       Text('${g["rol"]} · ${g["moneda"]}'),
-      if (owner) ...[
-        Wrap(
-          children: [
-            action(
-              'Invitar',
-              () => entry('Invitar con lectura', [
-                const Field('correo', 'Correo registrado'),
-              ], '$path/miembros'),
-            ),
-            action(
-              'Renombrar',
-              () => entry(
-                'Editar espacio',
-                [name(g)],
-                path,
-                method: 'PATCH',
-                defaults: {'accion': 'EDITAR'},
-              ),
-            ),
-          ],
-        ),
-        for (final i in rows(group['invitaciones']))
-          tile(
-            i['nombre'],
-            'Pendiente',
-            actions: [
+      if (!isAuditor)
+        if (owner) ...[
+          Wrap(
+            children: [
               action(
-                'Cancelar invitación',
-                () => respond(i['id'], 'CANCELADA'),
+                'Invitar',
+                () => entry('Invitar con lectura', [
+                  const Field('correo', 'Correo registrado'),
+                ], '$path/miembros'),
+              ),
+              action(
+                'Renombrar',
+                () => entry(
+                  'Editar espacio',
+                  [name(g)],
+                  path,
+                  method: 'PATCH',
+                  defaults: {'accion': 'EDITAR'},
+                ),
               ),
             ],
           ),
-        Wrap(
-          children: [
-            for (final type in ['CARTERA', 'PRESUPUESTO', 'META'])
-              action(
-                '+ $type',
-                () => entry(
-                  'Crear $type',
-                  [name(), if (type != 'CARTERA') amount('objetivo')],
-                  '$path/recursos',
-                  defaults: {'tipo': type},
+          for (final i in rows(group['invitaciones']))
+            tile(
+              i['nombre'],
+              'Pendiente',
+              actions: [
+                action(
+                  'Cancelar invitación',
+                  () => respond(i['id'], 'CANCELADA'),
                 ),
-              ),
-          ],
-        ),
-      ] else
-        action('Abandonar espacio', () => permission('SALIR')),
+              ],
+            ),
+          Wrap(
+            children: [
+              for (final type in ['CARTERA', 'PRESUPUESTO', 'META'])
+                action(
+                  '+ $type',
+                  () => entry(
+                    'Crear $type',
+                    [name(), if (type != 'CARTERA') amount('objetivo')],
+                    '$path/recursos',
+                    defaults: {'tipo': type},
+                  ),
+                ),
+            ],
+          ),
+        ] else
+          action('Abandonar espacio', () => permission('SALIR')),
       for (final r in rows(group['recursos']))
         tile(
           r['nombre'],
@@ -131,7 +135,7 @@ extension _Spaces on _HomeState {
               ? null
               : double.parse(r['saldo']) / double.parse(r['objetivo']),
         ),
-      if (g['escritura'] && resources('CARTERA').isNotEmpty)
+      if (!isAuditor && g['escritura'] && resources('CARTERA').isNotEmpty)
         Wrap(
           children: [
             for (final type in [
@@ -148,7 +152,7 @@ extension _Spaces on _HomeState {
           tile(
             m['nombre'],
             m['escritura'] ? 'Escritura' : 'Lectura',
-            actions: owner && m['rol'] == 'COLABORADOR'
+            actions: !isAuditor && owner && m['rol'] == 'COLABORADOR'
                 ? [
                     action(
                       m['escritura'] ? 'Solo lectura' : 'Dar escritura',

@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finanzas/api.dart';
 import 'package:finanzas/main.dart';
@@ -154,4 +156,207 @@ void main() {
       expect(await restarted.pending(), isNull);
     },
   );
+
+  test(
+    'Refresh transparente ante 401 conserva Idempotency-Key y limpia sesión si refresh falla',
+    () => HttpOverrides.runWithHttpOverrides(() async {
+      final server = await HttpServer.bind('127.0.0.1', 0);
+      addTearDown(() => server.close(force: true));
+
+      final idempotencyKeys = <String?>[];
+      final authHeaders = <String?>[];
+      var refreshCalls = 0;
+      var moveCalls = 0;
+      var refreshShouldFail = false;
+
+      server.listen((req) async {
+        final body = await utf8.decoder.bind(req).join();
+        final path = req.uri.path;
+        req.response.headers.contentType = ContentType.json;
+
+        if (path == '/api/auth/refresh') {
+          refreshCalls++;
+          final decoded = jsonDecode(body) as Map<String, dynamic>;
+          if (refreshShouldFail || decoded['refreshToken'] != 'rt-valid') {
+            req.response.statusCode = 401;
+            req.response.write(jsonEncode({'success': false}));
+          } else {
+            req.response.statusCode = 200;
+            req.response.write(jsonEncode({'token': 'access-refreshed'}));
+          }
+          await req.response.close();
+          return;
+        }
+
+        if (path == '/api/movimientos') {
+          moveCalls++;
+          authHeaders.add(req.headers.value(HttpHeaders.authorizationHeader));
+          idempotencyKeys.add(req.headers.value('Idempotency-Key'));
+          if (req.headers.value(HttpHeaders.authorizationHeader) !=
+              'Bearer access-refreshed') {
+            req.response.statusCode = 401;
+            req.response.write(jsonEncode({'success': false}));
+          } else {
+            req.response.statusCode = 201;
+            req.response.write(jsonEncode({'success': true, 'data': {'id': 99}}));
+          }
+          await req.response.close();
+          return;
+        }
+
+        req.response.statusCode = 404;
+        req.response.write(jsonEncode({'success': false}));
+        await req.response.close();
+      });
+
+      final vault = Memory();
+      final api = Api(baseUrl: 'http://127.0.0.1:${server.port}/api');
+      final session = Session(api, vault);
+      api.token = 'access-expired';
+      api.refreshToken = 'rt-valid';
+      await vault.set('session', api.token);
+      await vault.set('refresh_session', api.refreshToken);
+
+      final res = await api.request(
+        'movimientos',
+        {'monto': 45},
+        'POST',
+        key: 'idem-abc-123',
+      );
+      expect(res['success'], true);
+      expect(refreshCalls, 1);
+      expect(moveCalls, 2);
+      expect(authHeaders, ['Bearer access-expired', 'Bearer access-refreshed']);
+      expect(idempotencyKeys, ['idem-abc-123', 'idem-abc-123']);
+      expect(api.token, 'access-refreshed');
+      expect(await vault.get('session'), 'access-refreshed');
+      expect(await vault.get('refresh_session'), 'rt-valid');
+
+      // Si refresh falla con 401/403, limpia tokens y lanza mensaje controlado.
+      refreshShouldFail = true;
+      api.token = 'access-old';
+      await expectLater(
+        session.api.request('movimientos', {'monto': 10}, 'POST', key: 'k-2'),
+        throwsA('Sesión vencida. Vuelve a ingresar.'),
+      );
+      expect(api.token, isNull);
+      expect(api.refreshToken, isNull);
+      expect(await vault.get('session'), isNull);
+      expect(await vault.get('refresh_session'), isNull);
+    }, _RealHttpOverrides()),
+  );
+
+  testWidgets(
+    'Modo AUDITOR oculta escritura y muestra vista Auditoría con indicadores y bitácora',
+    (t) async {
+      final api = _AuditorFake();
+      final vault = Memory();
+      await vault.set('session', 'auditor-token');
+      await t.pumpWidget(Finanzas(api: api, vault: vault));
+      await t.pumpAndSettle();
+
+      // En Inicio: banner de solo lectura y sin acciones rápidas de escritura.
+      expect(find.text('Modo AUDITOR · Solo lectura'), findsOneWidget);
+      expect(find.text('Ingreso'), findsNothing);
+      expect(find.text('Gasto'), findsNothing);
+      expect(find.text('Transferir'), findsNothing);
+      expect(find.text('Registrar'), findsNothing);
+
+      // En Carteras: sin botón Nueva cartera ni acciones Editar/Cerrar.
+      await t.tap(find.byIcon(Icons.account_balance_wallet_outlined));
+      await t.pumpAndSettle();
+      expect(find.text('Caja'), findsOneWidget);
+      expect(find.text('Nueva cartera'), findsNothing);
+      expect(find.text('Editar'), findsNothing);
+      expect(find.text('Cerrar'), findsNothing);
+
+      // En Auditoría: indicadores globales y eventos de bitácora.
+      await t.tap(find.byIcon(Icons.fact_check_outlined));
+      await t.pumpAndSettle();
+      expect(find.text('Indicadores globales'), findsOneWidget);
+      expect(find.text('Usuarios activos'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('Movimientos totales'), findsOneWidget);
+      expect(find.text('345'), findsOneWidget);
+      expect(find.textContaining('Servidor: OK'), findsOneWidget);
+      await t.scrollUntilVisible(
+        find.text('LOGIN · USUARIO'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('LOGIN · USUARIO'), findsOneWidget);
+      expect(find.textContaining('admin@example.test'), findsOneWidget);
+
+      // En Más: aparece la opción Auditoría.
+      await t.tap(find.byIcon(Icons.grid_view));
+      await t.pumpAndSettle();
+      expect(find.text('Auditoría'), findsWidgets);
+    },
+  );
+}
+
+class _RealHttpOverrides extends HttpOverrides {}
+
+class _AuditorFake extends Fake {
+  @override
+  Future<RecordData> call(String path, [RecordData? body]) async {
+    if (path == 'usuarios/me/perfil') {
+      return {
+        'id': 9,
+        'nombre': 'Auditora',
+        'correo': 'auditora@example.test',
+        'rol': 'AUDITOR',
+        'moneda': 'USD',
+      };
+    }
+    if (path.startsWith('reportes/auditoria')) {
+      return {
+        'success': true,
+        'data': {
+          'resumen': {
+            'totalEventos': 42,
+            'eventosUltimas24h': 7,
+            'usuariosPorRol': {
+              'USUARIO': 10,
+              'ADMINISTRADOR': 1,
+              'AUDITOR': 1,
+            },
+            'accionesFrecuentes': [
+              {'accion': 'LOGIN', 'cantidad': 15},
+            ],
+          },
+          'eventos': [
+            {
+              'id': 1,
+              'usuario_id': 2,
+              'usuario_nombre': 'Admin',
+              'usuario_correo': 'admin@example.test',
+              'usuario_rol': 'ADMINISTRADOR',
+              'accion': 'LOGIN',
+              'entidad': 'USUARIO',
+              'entidad_id': '2',
+              'detalle': 'Inicio exitoso',
+              'creado_en': '2026-12-26T20:00:00Z',
+            },
+          ],
+          'meta': {'total': 42, 'page': 1, 'limit': 25},
+        },
+      };
+    }
+    if (path == 'reportes/web/dashboard-admin') {
+      return {
+        'success': true,
+        'data': {
+          'kpis': {
+            'usuariosActivos': {'valor': 12},
+            'usuariosRegistrados': {'valor': 15},
+            'cantidadMovimientos': {'valor': 345},
+          },
+          'servidor': {'estado': 'OK'},
+          'baseDatos': {'estado': 'CONECTADA'},
+        },
+      };
+    }
+    return super.call(path, body);
+  }
 }

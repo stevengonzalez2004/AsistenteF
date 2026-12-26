@@ -65,7 +65,7 @@ export class Login implements OnInit {
     const { correo, password } = this.form.getRawValue();
     this.cargando.set(true);
     this.auth.login(correo.trim(), password).subscribe({
-      next: () => { this.cargando.set(false); this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : '/panel'); },
+      next: () => { this.cargando.set(false); this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : this.auth.isAuditor() ? '/auditoria' : '/panel'); },
       error: err => this.failure(err, 'No se pudo iniciar sesión.'),
     });
   }

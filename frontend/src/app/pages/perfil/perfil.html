@@ -1,14 +1,21 @@
 <div class="perfil-page">
   <!-- HERO HEAD HEADER -->
   <header class="perfil-hero-card">
-    <button type="button" class="avatar-glow-ring" (click)="fileInputHero.click()" aria-label="Cambiar foto de perfil" title="Cambiar foto de perfil">
-      <img *ngIf="fotoGuardada" [src]="fotoGuardada" [alt]="miPerfil()?.nombre || 'Avatar'" class="avatar-img-large" />
-      <span *ngIf="!fotoGuardada" class="avatar-circle-large">{{ avatarInitials }}</span>
-      <span class="avatar-upload-overlay">
-        <mat-icon aria-hidden="true">photo_camera</mat-icon>
-      </span>
-    </button>
-    <input #fileInputHero type="file" (change)="seleccionarFoto($event)" accept="image/png,image/jpeg" hidden />
+    @if (!isAuditor) {
+      <button type="button" class="avatar-glow-ring" (click)="fileInputHero.click()" aria-label="Cambiar foto de perfil" title="Cambiar foto de perfil">
+        <img *ngIf="fotoGuardada" [src]="fotoGuardada" [alt]="miPerfil()?.nombre || 'Avatar'" class="avatar-img-large" />
+        <span *ngIf="!fotoGuardada" class="avatar-circle-large">{{ avatarInitials }}</span>
+        <span class="avatar-upload-overlay">
+          <mat-icon aria-hidden="true">photo_camera</mat-icon>
+        </span>
+      </button>
+      <input #fileInputHero type="file" (change)="seleccionarFoto($event)" accept="image/png,image/jpeg" hidden />
+    } @else {
+      <div class="avatar-glow-ring" aria-label="Foto de perfil (solo lectura)" title="Foto de perfil (solo lectura)">
+        <img *ngIf="fotoGuardada" [src]="fotoGuardada" [alt]="miPerfil()?.nombre || 'Avatar'" class="avatar-img-large" />
+        <span *ngIf="!fotoGuardada" class="avatar-circle-large">{{ avatarInitials }}</span>
+      </div>
+    }
 
     <div class="hero-info">
       <h1>{{ miPerfil()?.nombre || usuario()?.nombre || 'Mi Perfil' }}</h1>
@@ -73,6 +80,7 @@
             <div *ngIf="!fotoVigente" class="avatar-circle-preview">{{ avatarInitials }}</div>
           </div>
           <div class="avatar-upload-info">
+            @if (!isAuditor) {
             <div class="avatar-button-row">
               @if (fotoSeleccionadaBase64()) {
                 <button type="button" class="btn-upload-avatar" (click)="guardarFotoSeleccionada()" [disabled]="subiendoFoto()">
@@ -101,6 +109,9 @@
                 JPG o PNG, hasta 5 MB.
               }
             </span>
+            } @else {
+              <span class="field-hint">Modo Auditor · Solo lectura. No puedes modificar la foto de perfil.</span>
+            }
           </div>
         </div>
 
@@ -117,17 +128,21 @@
 
           <div class="form-group">
             <label for="nombre">Nombre completo</label>
-            <input id="nombre" type="text" formControlName="nombre" placeholder="Tu nombre" />
+            <input id="nombre" type="text" formControlName="nombre" placeholder="Tu nombre" [readonly]="isAuditor" />
             <span *ngIf="perfilForm.get('nombre')?.invalid && perfilForm.get('nombre')?.touched" class="field-error">
               El nombre debe tener al menos 2 caracteres.
             </span>
           </div>
 
+          @if (!isAuditor) {
           <div class="form-actions">
             <button type="submit" class="btn-primary" [disabled]="perfilForm.invalid || guardandoNombre()">
               {{ guardandoNombre() ? 'Guardando...' : 'Guardar cambios' }}
             </button>
           </div>
+          } @else {
+            <p class="field-hint" role="status">Modo Auditor · Solo lectura. Los cambios de perfil están deshabilitados.</p>
+          }
         </form>
       </section>
     }
@@ -140,6 +155,7 @@
           <p>Usa al menos 10 caracteres con mayúscula, minúscula, número y un carácter especial, sin espacios y sin tu nombre ni tu correo.</p>
         </div>
 
+        @if (!isAuditor) {
         <form [formGroup]="passwordForm" (ngSubmit)="cambiarPassword()" class="perfil-form">
           <div class="form-group" *ngIf="miPerfil()?.tienePassword">
             <label for="passActual">Contraseña actual</label>
@@ -168,6 +184,9 @@
             </button>
           </div>
         </form>
+        } @else {
+          <p class="field-hint" role="status">Modo Auditor · Solo lectura. El cambio de contraseña está deshabilitado.</p>
+        }
       </section>
     }
 

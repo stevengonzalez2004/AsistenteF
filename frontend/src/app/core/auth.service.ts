@@ -128,6 +128,18 @@ export class AuthService {
     return ['ADMIN', 'ADMINISTRADOR'].includes(this.rolActual());
   }
 
+  isAuditor(): boolean {
+    return this.rolActual() === 'AUDITOR';
+  }
+
+  isReadOnly(): boolean {
+    return this.isAuditor();
+  }
+
+  canViewAudit(): boolean {
+    return this.isAdmin() || this.isAuditor();
+  }
+
   isUser(): boolean {
     return ['USER', 'USUARIO'].includes(this.rolActual());
   }

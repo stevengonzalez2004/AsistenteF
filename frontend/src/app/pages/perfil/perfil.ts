@@ -32,7 +32,8 @@ const coincidenPasswordsValidator: ValidatorFn = (control: AbstractControl): Val
 })
 export class Perfil implements OnInit {
   private readonly api = inject(ApiService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
+  get isAuditor(): boolean { return Boolean(this.auth.isAuditor?.()); }
   private readonly fb = inject(FormBuilder);
   private readonly snackbar = inject(SnackbarService);
   private readonly ngZone = inject(NgZone);
@@ -64,6 +65,7 @@ export class Perfil implements OnInit {
   }
 
   seleccionarFoto(event: Event): void {
+    if (this.auth.isAuditor?.()) return;
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
 
@@ -88,6 +90,7 @@ export class Perfil implements OnInit {
   }
 
   guardarFotoSeleccionada(): void {
+    if (this.auth.isAuditor?.()) return;
     const base64 = this.fotoSeleccionadaBase64();
     if (!base64) return;
 
@@ -119,6 +122,7 @@ export class Perfil implements OnInit {
   readonly eliminandoFoto = signal(false);
 
   eliminarFoto(): void {
+    if (this.auth.isAuditor?.()) return;
     if (!confirm('¿Estás seguro de que deseas eliminar tu foto de perfil?')) return;
 
     this.eliminandoFoto.set(true);
@@ -178,6 +182,10 @@ export class Perfil implements OnInit {
       next: (perfil: UsuarioPerfil) => {
         this.miPerfil.set(perfil);
         this.perfilForm.patchValue({ nombre: perfil.nombre || '' });
+        if (this.auth.isAuditor?.()) {
+          this.perfilForm.disable();
+          this.passwordForm.disable();
+        }
         if (perfil.fotoUrl) {
           this.auth.actualizarUsuarioLocal({ foto_url: perfil.fotoUrl, nombre: perfil.nombre });
         }
@@ -195,7 +203,9 @@ export class Perfil implements OnInit {
 
   get rolLabel(): string {
     const rol = String(this.miPerfil()?.rol || this.usuario()?.rol || '').toUpperCase();
-    return rol === 'ADMIN' || rol === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario';
+    if (rol === 'ADMIN' || rol === 'ADMINISTRADOR') return 'Administrador';
+    if (rol === 'AUDITOR') return 'Auditor (Solo lectura)';
+    return 'Usuario';
   }
 
   cambiarTab(tab: PerfilTab): void {
@@ -274,6 +284,7 @@ export class Perfil implements OnInit {
   }
 
   guardarNombre(): void {
+    if (this.auth.isAuditor?.()) return;
     if (this.perfilForm.invalid) {
       this.perfilForm.markAllAsTouched();
       return;
@@ -296,6 +307,7 @@ export class Perfil implements OnInit {
   }
 
   cambiarPassword(): void {
+    if (this.auth.isAuditor?.()) return;
     if (this.passwordForm.controls.nuevaPassword.value !== this.passwordForm.controls.confirmarPassword.value) {
       this.snackbar.error('Las contraseñas nuevas no coinciden.');
       return;
