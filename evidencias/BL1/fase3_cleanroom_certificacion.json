@@ -1,0 +1,440 @@
+{
+  "metadatos": {
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 3 — Ingeniería Cleanroom y Certificación Estadística",
+    "responsable": "Anthony Jolaus Chevez Romero",
+    "correo": "achevez2@utmachala.edu.ec",
+    "semilla_prng": 20261226,
+    "algoritmo_prng": "Mulberry32 (32-bit reproducible)",
+    "motor_db": "PGlite memory:// (PostgreSQL WASM compatible)",
+    "entorno_http": "Express 4 (backend/src/app.js) en 127.0.0.1:50719",
+    "total_requests_http": 243,
+    "limite_rate_global": 300,
+    "fecha_iso": "2026-12-26T21:47:21.302Z"
+  },
+  "plan_incrementos": [
+    {
+      "incremento": "Inc-1",
+      "nombre": "Núcleo Auth/RBAC",
+      "alcance": "Registro, inicio de sesión JWT, rotación de refresh token, revocación por token_version, roles USUARIO/ADMINISTRADOR/AUDITOR y bitácora de auditoría.",
+      "requisitos": [
+        "RF-01",
+        "RF-02",
+        "RF-03",
+        "RF-10"
+      ],
+      "precondiciones": [
+        "Migraciones 000_core.sql y 006_rol_auditor.sql aplicadas de forma idempotente.",
+        "Variables JWT_SECRET y REFRESH_JWT_SECRET configuradas en memoria de proceso."
+      ],
+      "postcondiciones": [
+        "Toda ruta protegida rechaza tokens ausentes, expirados (>1800 s) o con token_version obsoleta (HTTP 401).",
+        "El rol AUDITOR lee auditoría y reportes agregados (HTTP 200) y recibe HTTP 403 AUDITOR_READ_ONLY en toda mutación fuera de auth/*."
+      ],
+      "criterios_entrada": [
+        "Contrato OpenAPI base definido y esquema usuarios_rol_check actualizado.",
+        "Verificación estática de cajas completada sobre authMiddleware.js."
+      ],
+      "criterios_salida": [
+        "Suite auditor-rbac.test.cjs y core.test.js en verde.",
+        "Cero recibos en tabla solicitudes para intentos de escritura de AUDITOR."
+      ]
+    },
+    {
+      "incremento": "Inc-2",
+      "nombre": "Operaciones Financieras e Idempotencia",
+      "alcance": "Carteras, ingresos, gastos, transferencias internas, presupuestos, metas, deudas, recordatorios y middleware transaccional Idempotency-Key.",
+      "requisitos": [
+        "RF-04",
+        "RF-05",
+        "RF-06",
+        "RF-08",
+        "RF-09"
+      ],
+      "precondiciones": [
+        "Inc-1 verificado y activo.",
+        "Migraciones 001_finance.sql y 004_limits.sql aplicadas con restricciones de saldo y moneda."
+      ],
+      "postcondiciones": [
+        "Reintentos con misma clave Idempotency-Key e idéntico payload devuelven repetido:true sin duplicar efectos contables.",
+        "Entradas con montos <= 0, no numéricos o con más de 2 decimales se rechazan con HTTP 400 sin mutación de saldo.",
+        "Invariante contable global: suma(saldo_actual) == saldo_inicial + ingresos_validos - gastos_validos."
+      ],
+      "criterios_entrada": [
+        "Validación estática de operation.js, ledgerService.js y validators/movimientosValidators.js.",
+        "Reglas de bloqueo pesimista FOR UPDATE en cuentas ordenadas por id."
+      ],
+      "criterios_salida": [
+        "Suite finance.test.js, quick-expenses.test.cjs y validacion.test.cjs en verde.",
+        "Diferencia exacta de invariante contable igual a 0.00 en prueba estadística Cleanroom."
+      ]
+    },
+    {
+      "incremento": "Inc-3",
+      "nombre": "Multidivisa/Espacios/Auditoría Web+Móvil",
+      "alcance": "Conversión y transferencias multidivisa con confirmación de tasa, espacios colaborativos, panel analítico, avisos, tasas externas/IA local y vistas solo lectura para AUDITOR en Angular y Flutter.",
+      "requisitos": [
+        "RF-07",
+        "RF-11",
+        "RF-12",
+        "RF-13",
+        "RF-14"
+      ],
+      "precondiciones": [
+        "Inc-1 e Inc-2 verificados.",
+        "Migraciones 002_currency.sql, 003_multicurrency.sql y 005_spaces.sql aplicadas."
+      ],
+      "postcondiciones": [
+        "Transferencias entre divisas exigen confirmación explícita de tasa vigente (HTTP 409 TASA_CAMBIADA si varía).",
+        "El panel consolida saldos sin mezclar monedas sin tasa y expone avisos, presupuestos y metas coherentes.",
+        "Cobertura OpenAPI alineada con rutas montadas en backend/src/routes/index.js."
+      ],
+      "criterios_entrada": [
+        "Revisión de multicurrency.js, fx.js y rutas financeRoutes.js/iaRoutes.js/reportesRoutes.js.",
+        "Perfil de uso operacional de 8 escenarios ponderados (suma de pesos = 1.00)."
+      ],
+      "criterios_salida": [
+        "Suite multidivisa.test.cjs, currency.test.cjs, ia-local.test.cjs y platform.test.cjs en verde.",
+        "Muestreo estadístico Cleanroom (n = 240, semilla 20261226) completado y certificado."
+      ]
+    }
+  ],
+  "verificacion_cajas_previa_integracion": {
+    "black_box": [
+      {
+        "modulo": "backend/src/middlewares/authMiddleware.js",
+        "contrato": "(headers.authorization, usuario.rol, req.method) -> next() | HTTP 401/403",
+        "observacion": "Verifica Bearer JWT HS256, expiración <= 1800 s, usuario activo (deleted_at IS NULL) y token_version; bloquearEscrituraAuditor permite GET/HEAD/OPTIONS y rechaza mutaciones de AUDITOR con 403 AUDITOR_READ_ONLY."
+      },
+      {
+        "modulo": "backend/src/middlewares/operation.js",
+        "contrato": "(Idempotency-Key, req.method, req.originalUrl, req.body) -> ejecución única | {repetido:true} | HTTP 400/403/409",
+        "observacion": "Valida formato /^[A-Za-z0-9_-]{8,80}$/, calcula huella SHA-256 de [method, originalUrl, body], impide uso por AUDITOR antes de abrir transacción y garantiza recibo atómico en tabla solicitudes."
+      },
+      {
+        "modulo": "backend/src/finance/multicurrency.js",
+        "contrato": "(uid, {origen_id, destino_id, monto, idempotencia, confirmar?, tasa?}) -> transferencia atómica | HTTP 400/404/409",
+        "observacion": "Si origen y destino comparten moneda, no requiere tasa; si difieren, exige confirmar===true y coincidencia exacta de tasa (409 TASA_CAMBIADA si cambió). Rechaza reutilización de idempotencia con payload distinto (409 IDEMPOTENCIA_CONFLICTO)."
+      },
+      {
+        "modulo": "backend/src/utils/validation.js + validators/movimientosValidators.js",
+        "contrato": "monto -> string decimal \"E.DD\" (0.01..999999999.99) | HTTP 400",
+        "observacion": "Rechaza negativos, cero, NaN, cadenas no numéricas y >2 decimales mediante regex /^\\d+(\\.\\d{1,2})?$/ y aritmética BigInt exacta."
+      }
+    ],
+    "state_box": [
+      {
+        "entidad": "usuarios (token_version, rol, deleted_at)",
+        "estados_validos": "rol ∈ {USUARIO, ADMINISTRADOR, AUDITOR}; token_version entero monótono >= 0; deleted_at NULL (activo) o timestamp (baja lógica).",
+        "transicion_verificada": "Logout o cambio de contraseña/seguridad incrementa token_version, invalidando inmediatamente JWT emitidos previamente; usuarios con deleted_at != NULL quedan bloqueados en verificarToken."
+      },
+      {
+        "entidad": "solicitudes (usuario_id, clave, huella)",
+        "estados_validos": "Ausente -> Confirmada (INSERT dentro de la misma transacción que la mutación).",
+        "transicion_verificada": "Si la mutación devuelve HTTP >= 400, el rechazo lanza Error(\"REJECTED\") y revierte la transacción completa: no quedan recibos huérfanos para entradas inválidas ni para rechazos 403 de AUDITOR."
+      },
+      {
+        "entidad": "cuentas (saldo_actual, moneda, deleted_at)",
+        "estados_validos": "saldo_actual >= 0.00 en moneda ISO validada; bloqueada con FOR UPDATE en orden ascendente de id durante cada movimiento.",
+        "transicion_verificada": "INGRESO suma monto, GASTO resta si saldo >= monto, TRANSFERENCIA debita origen y acredita destino (con monto_destino si hay conversión). Conversión de cartera usa set_config(\"af.conversion_cartera\") para preservar historial."
+      },
+      {
+        "entidad": "fin_transferencias (usuario_id, movimiento_id, idempotencia, solicitud)",
+        "estados_validos": "Ausente -> Registrada (1:1 con movimiento de transferencia).",
+        "transicion_verificada": "Si existe idempotencia con misma solicitud JSON, retorna repetido:true sin volver a mover saldos; si la solicitud difiere, lanza 409 IDEMPOTENCIA_CONFLICTO."
+      }
+    ],
+    "clear_box": [
+      {
+        "modulo": "backend/src/middlewares/authMiddleware.js",
+        "estructura_control": "Secuencia de 4 guardias tempranas (token presente -> firma HS256 -> payload.iat + 1800 -> consulta BD token_version/deleted_at); ramas de rol con normalización toUpperCase() y allowlist explícita.",
+        "hallazgo": "Sin rutas de escape que llamen a next() ante error de verificación; comparación numérica estricta Number(payload.version ?? -1) !== u.token_version."
+      },
+      {
+        "modulo": "backend/src/middlewares/operation.js",
+        "estructura_control": "Cortocircuito si falta Idempotency-Key o método no es mutación; verificación de token y bloqueo AUDITOR antes de db.withTransaction; INSERT ... ON CONFLICT DO NOTHING RETURNING clave dentro de db.context.run(c, next).",
+        "hallazgo": "Propagación exacta de contexto transaccional mediante AsyncLocalStorage (db.context.run) y restauración de res.json en rama catch para evitar doble envío o fugas de respuesta."
+      },
+      {
+        "modulo": "backend/src/finance/multicurrency.js",
+        "estructura_control": "previewTransfer() bifurca por igualdad de moneda; transfer() ejecuta BLOQUEO SELECT ... FOR UPDATE sobre usuarios, comprueba prior idempotency, llama movement() y registra fin_transferencias dentro de una única transacción.",
+        "hallazgo": "Aislamiento de lectura/escritura ante concurrencia y conservación histórica explícita en convertWallet() sin recalcular movimientos anteriores."
+      },
+      {
+        "modulo": "backend/src/services/ledgerService.js",
+        "estructura_control": "applyEffects() agrega deltas en Map por cuenta_id y ordena claves ascendentemente ([...changes].sort((a,b)=>a[0]-b[0])) antes de adquirir FOR UPDATE.",
+        "hallazgo": "El ordenamiento determinístico de bloqueos previene deadlocks en transferencias cruzadas concurrentes y usa BigInt en centavos para eliminar errores de coma flotante IEEE-754."
+      }
+    ]
+  },
+  "diferenciacion_metodologica": {
+    "verificacion_correccion_funcional": {
+      "enfoque": "Estático / Deductivo (sin ejecución aleatoria)",
+      "tecnica_cleanroom": "Revisión rigurosa por cajas (Black Box, State Box, Clear Box) e invariantes de programa.",
+      "pregunta_que_responde": "¿El diseño y el código implementan exactamente la especificación para toda entrada válida e inválida?",
+      "evidencia_bl1": "Inspección de authMiddleware.js, operation.js, multicurrency.js, ledgerService.js y migraciones SQL.",
+      "limitacion": "No cuantifica la probabilidad de fallo observada bajo la mezcla real de uso operacional ni latencias HTTP/BD."
+    },
+    "pruebas_estadisticas_perfil_uso": {
+      "enfoque": "Empírico / Inductivo (muestreo aleatorio ponderado)",
+      "tecnica_cleanroom": "Ejecución de n = 240 transacciones HTTP reales muestreadas con PRNG reproducible Mulberry32 (seed = 20261226) según probabilidades del perfil operacional.",
+      "pregunta_que_responde": "¿Cuál es la fiabilidad observada y su cota inferior exacta de confianza al 95% bajo el perfil de uso esperado?",
+      "evidencia_bl1": "fase3_cleanroom_muestra.csv, fase3_cleanroom_ejecucion.txt y métricas Clopper-Pearson / Wilson 95%.",
+      "limitacion": "No sustituye la demostración deductiva de invariantes ni cubre flujos externos en vivo desactivados (FX/Groq)."
+    }
+  },
+  "resultados_estadisticos": {
+    "global": {
+      "n": 240,
+      "exitos": 240,
+      "fallos": 0,
+      "fiabilidad_empirica": 1,
+      "fiabilidad_empirica_pct": 100,
+      "tasa_fallos": 0,
+      "tasa_fallos_pct": 0,
+      "nivel_confianza_pct": 95,
+      "alfa": 0.05,
+      "clopper_pearson_r_inf_95": 0.987595,
+      "clopper_pearson_r_inf_95_pct": 98.76,
+      "formula_cota_inferior": "0.05^(1/240)",
+      "cota_superior_tasa_fallo_95": 0.012405,
+      "cota_superior_tasa_fallo_95_pct": 1.24,
+      "wilson_95_inf_pct": 98.42,
+      "wilson_95_sup_pct": 100,
+      "latencia_media_ms": 35.98,
+      "latencia_p95_ms": 83.04
+    },
+    "por_escenario": [
+      {
+        "escenario_id": "CR-OP-01",
+        "operacion": "Consulta panel financiero multidivisa (GET /api/finanzas/panel)",
+        "requisito": "RF-12",
+        "esperado": "HTTP 200",
+        "peso_teorico": 0.25,
+        "ejecuciones": 55,
+        "frecuencia_observada": 0.2292,
+        "exitos": 55,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 93.47,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 55.85,
+        "latencia_p95_ms": 104.25,
+        "detalles_fallo": []
+      },
+      {
+        "escenario_id": "CR-OP-02",
+        "operacion": "Consulta carteras o historial (GET /api/finanzas/carteras | /historial)",
+        "requisito": "RF-11",
+        "esperado": "HTTP 200",
+        "peso_teorico": 0.2,
+        "ejecuciones": 49,
+        "frecuencia_observada": 0.2042,
+        "exitos": 49,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 92.73,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 16.02,
+        "latencia_p95_ms": 31.85,
+        "detalles_fallo": []
+      },
+      {
+        "escenario_id": "CR-OP-03",
+        "operacion": "Registro idempotente ingreso/gasto válido (POST /api/movimientos)",
+        "requisito": "RF-04",
+        "esperado": "HTTP 200/201",
+        "peso_teorico": 0.18,
+        "ejecuciones": 38,
+        "frecuencia_observada": 0.1583,
+        "exitos": 38,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 90.82,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 41.71,
+        "latencia_p95_ms": 84.46,
+        "detalles_fallo": []
+      },
+      {
+        "escenario_id": "CR-OP-04",
+        "operacion": "Transferencia interna idempotente (POST /api/finanzas/transferencias)",
+        "requisito": "RF-05",
+        "esperado": "HTTP 200",
+        "peso_teorico": 0.12,
+        "ejecuciones": 34,
+        "frecuencia_observada": 0.1417,
+        "exitos": 34,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 89.85,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 40.7,
+        "latencia_p95_ms": 61.82,
+        "detalles_fallo": []
+      },
+      {
+        "escenario_id": "CR-OP-05",
+        "operacion": "Entrada inválida fuera de dominio monto <=0 o NaN (POST /api/movimientos)",
+        "requisito": "RF-08",
+        "esperado": "HTTP 400",
+        "peso_teorico": 0.08,
+        "ejecuciones": 21,
+        "frecuencia_observada": 0.0875,
+        "exitos": 21,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 84.54,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 30.45,
+        "latencia_p95_ms": 79.59,
+        "detalles_fallo": []
+      },
+      {
+        "escenario_id": "CR-OP-06",
+        "operacion": "Consulta avisos, presupuestos o metas (GET /api/finanzas/avisos|presupuestos|metas)",
+        "requisito": "RF-13",
+        "esperado": "HTTP 200",
+        "peso_teorico": 0.07,
+        "ejecuciones": 19,
+        "frecuencia_observada": 0.0792,
+        "exitos": 19,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 83.18,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 22.08,
+        "latencia_p95_ms": 58.45,
+        "detalles_fallo": []
+      },
+      {
+        "escenario_id": "CR-OP-07",
+        "operacion": "Contrato RBAC AUDITOR lectura/escritura (GET /reportes/auditoria | POST /movimientos)",
+        "requisito": "RF-02",
+        "esperado": "HTTP 200 / 403",
+        "peso_teorico": 0.06,
+        "ejecuciones": 15,
+        "frecuencia_observada": 0.0625,
+        "exitos": 15,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 79.61,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 17.06,
+        "latencia_p95_ms": 38.47,
+        "detalles_fallo": []
+      },
+      {
+        "escenario_id": "CR-OP-08",
+        "operacion": "Consulta tasas o reporte IA local (GET /api/finanzas/tasas | /api/ia/reporte)",
+        "requisito": "RF-14",
+        "esperado": "HTTP 200",
+        "peso_teorico": 0.04,
+        "ejecuciones": 9,
+        "frecuencia_observada": 0.0375,
+        "exitos": 9,
+        "fallos": 0,
+        "tasa_exito_pct": 100,
+        "wilson_95_inf_pct": 70.09,
+        "wilson_95_sup_pct": 100,
+        "latencia_media_ms": 54.87,
+        "latencia_p95_ms": 123.59,
+        "detalles_fallo": []
+      }
+    ],
+    "trazabilidad_rf": {
+      "regla": "Máximo 2 casos por requisito (RF-xx / RNF-xx)",
+      "max_casos_por_requisito_observado": 1,
+      "mapa": {
+        "RF-12": [
+          "CR-OP-01"
+        ],
+        "RF-11": [
+          "CR-OP-02"
+        ],
+        "RF-04": [
+          "CR-OP-03"
+        ],
+        "RF-05": [
+          "CR-OP-04"
+        ],
+        "RF-08": [
+          "CR-OP-05"
+        ],
+        "RF-13": [
+          "CR-OP-06"
+        ],
+        "RF-02": [
+          "CR-OP-07"
+        ],
+        "RF-14": [
+          "CR-OP-08"
+        ]
+      }
+    },
+    "detalle_operaciones_muestreadas": {
+      "movimientos_ingresos_nuevos": 11,
+      "movimientos_gastos_nuevos": 20,
+      "movimientos_replays_idempotentes": 7,
+      "transferencias_nuevas": 28,
+      "transferencias_replays_idempotentes": 6,
+      "montos_invalidos_enviados_count": 21,
+      "solicitudes_huellas_auditor_en_bd": 0
+    }
+  },
+  "invariante_contable": {
+    "formula": "SUM(cuentas.saldo_actual) == saldo_inicial + ingresos_validos - gastos_validos",
+    "moneda": "USD",
+    "cuentas_iniciales": [
+      {
+        "id": 1,
+        "nombre": "Efectivo",
+        "moneda": "USD",
+        "saldo_inicial_usd": "25000.00"
+      },
+      {
+        "id": 2,
+        "nombre": "Ahorro",
+        "moneda": "USD",
+        "saldo_inicial_usd": "25000.00"
+      }
+    ],
+    "cuentas_finales": [
+      {
+        "id": 1,
+        "nombre": "Efectivo",
+        "moneda": "USD",
+        "saldo_final_usd": "24655.35"
+      },
+      {
+        "id": 2,
+        "nombre": "Ahorro",
+        "moneda": "USD",
+        "saldo_final_usd": "23498.25"
+      }
+    ],
+    "saldo_inicial_centavos": "5000000",
+    "saldo_inicial_usd": "50000.00",
+    "ingresos_validos_centavos": "90595",
+    "ingresos_validos_usd": "905.95",
+    "gastos_validos_centavos": "275235",
+    "gastos_validos_usd": "2752.35",
+    "transferencias_neto_usd": "0.00",
+    "saldo_esperado_centavos": "4815360",
+    "saldo_esperado_usd": "48153.60",
+    "saldo_final_sql_centavos": "4815360",
+    "saldo_final_sql_usd": "48153.60",
+    "diferencia_centavos": "0",
+    "diferencia_usd": "0.00",
+    "invariante_cumplida": true,
+    "movimientos_sql_activos": 61,
+    "movimientos_esperados_sql": 61,
+    "movimientos_concuerdan": true
+  },
+  "conclusion_certificacion": {
+    "certificado": true,
+    "estado": "CERTIFICADO",
+    "dictamen": "CERTIFICADO EN BL1 (v2.0.0-BL1): 240/240 transacciones conformes a especificación (0 fallos), fiabilidad empírica 100.00%, cota inferior exacta Cleanroom/Clopper-Pearson 95% = 98.76% (tasa de fallo <= 1.24%), IC Wilson 95% = [98.42%, 100.00%]. Invariante contable global verificada con diferencia exacta $0.00.",
+    "nota_alcance": "La certificación estadística aplica al núcleo HTTP/Express + SQL PGlite en modo test (AI_PROVIDER=disabled, FX_PROVIDER=off). Proveedores externos en vivo (Groq, Frankfurter, Google OAuth) y MFA/2FA quedan fuera de BL1."
+  }
+}

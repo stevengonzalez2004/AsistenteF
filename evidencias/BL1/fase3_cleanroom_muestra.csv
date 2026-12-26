@@ -1,0 +1,9 @@
+escenario_id,operacion,requisito,peso_teorico,ejecuciones,frecuencia_observada,exitos,fallos,tasa_exito_pct,wilson_95_inf_pct,wilson_95_sup_pct,latencia_media_ms,latencia_p95_ms
+CR-OP-01,Consulta panel financiero multidivisa (GET /api/finanzas/panel),RF-12,0.25,55,0.2292,55,0,100.00,93.47,100.00,55.85,104.25
+CR-OP-02,Consulta carteras o historial (GET /api/finanzas/carteras | /historial),RF-11,0.20,49,0.2042,49,0,100.00,92.73,100.00,16.02,31.85
+CR-OP-03,Registro idempotente ingreso/gasto válido (POST /api/movimientos),RF-04,0.18,38,0.1583,38,0,100.00,90.82,100.00,41.71,84.46
+CR-OP-04,Transferencia interna idempotente (POST /api/finanzas/transferencias),RF-05,0.12,34,0.1417,34,0,100.00,89.85,100.00,40.70,61.82
+CR-OP-05,Entrada inválida fuera de dominio monto <=0 o NaN (POST /api/movimientos),RF-08,0.08,21,0.0875,21,0,100.00,84.54,100.00,30.45,79.59
+CR-OP-06,"Consulta avisos, presupuestos o metas (GET /api/finanzas/avisos|presupuestos|metas)",RF-13,0.07,19,0.0792,19,0,100.00,83.18,100.00,22.08,58.45
+CR-OP-07,Contrato RBAC AUDITOR lectura/escritura (GET /reportes/auditoria | POST /movimientos),RF-02,0.06,15,0.0625,15,0,100.00,79.61,100.00,17.06,38.47
+CR-OP-08,Consulta tasas o reporte IA local (GET /api/finanzas/tasas | /api/ia/reporte),RF-14,0.04,9,0.0375,9,0,100.00,70.09,100.00,54.87,123.59

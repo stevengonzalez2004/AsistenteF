@@ -1,0 +1,62 @@
+================================================================================
+FASE 3 — INGENIERÍA CLEANROOM Y CERTIFICACIÓN ESTADÍSTICA (v2.0.0-BL1)
+================================================================================
+Fecha ISO          : 2026-12-26T21:47:21.302Z
+Responsable        : Anthony Jolaus Chevez Romero (achevez2@utmachala.edu.ec)
+Semilla PRNG       : 20261226 (Mulberry32 reproducible)
+Servidor HTTP      : http://127.0.0.1:50719/api/ (Express real + PGlite memory://)
+Total muestras (n) : 240
+Total req HTTP     : 243 (setup=3 + muestras=240; límite limiterGlobal=300)
+
+--- RESUMEN POR ESCENARIO (PERFIL OPERACIONAL) ---
+ID       | RF    | Peso | Ejec | FreqObs | OK  | Err | Exito% | Wilson95%       | Med(ms) | P95(ms)
+---------+-------+------+------+---------+-----+-----+--------+-----------------+---------+--------
+CR-OP-01 | RF-12 | 0.25 |   55 |  0.2292 |  55 |   0 | 100.00% | [93.47, 100.00] |   55.85 |  104.25
+CR-OP-02 | RF-11 | 0.20 |   49 |  0.2042 |  49 |   0 | 100.00% | [92.73, 100.00] |   16.02 |   31.85
+CR-OP-03 | RF-04 | 0.18 |   38 |  0.1583 |  38 |   0 | 100.00% | [90.82, 100.00] |   41.71 |   84.46
+CR-OP-04 | RF-05 | 0.12 |   34 |  0.1417 |  34 |   0 | 100.00% | [89.85, 100.00] |   40.70 |   61.82
+CR-OP-05 | RF-08 | 0.08 |   21 |  0.0875 |  21 |   0 | 100.00% | [84.54, 100.00] |   30.45 |   79.59
+CR-OP-06 | RF-13 | 0.07 |   19 |  0.0792 |  19 |   0 | 100.00% | [83.18, 100.00] |   22.08 |   58.45
+CR-OP-07 | RF-02 | 0.06 |   15 |  0.0625 |  15 |   0 | 100.00% | [79.61, 100.00] |   17.06 |   38.47
+CR-OP-08 | RF-14 | 0.04 |    9 |  0.0375 |   9 |   0 | 100.00% | [70.09, 100.00] |   54.87 |  123.59
+
+--- DETALLE OPERACIONES IDEMPOTENTES, INVÁLIDAS Y RBAC ---
+Ingresos nuevos (POST /api/movimientos)     : 11 ($905.95)
+Gastos nuevos (POST /api/movimientos)       : 20 ($2752.35)
+Replays idempotentes movimientos (HTTP 200) : 7
+Transferencias nuevas                       : 28
+Replays idempotentes transferencias (200)   : 6
+Entradas inválidas verificadas (HTTP 400)   : 21
+Recibos en tabla solicitudes para AUDITOR   : 0
+
+--- INVARIANTE CONTABLE GLOBAL (VERIFICACIÓN SQL REAL) ---
+Saldo inicial SQL        : $50000.00 (5000000 centavos)
+(+) Ingresos válidos     : $905.95 (90595 centavos)
+(-) Gastos válidos       : $2752.35 (275235 centavos)
+(0) Transferencias netas : $0.00
+(=) Saldo esperado       : $48153.60 (4815360 centavos)
+Saldo final SQL          : $48153.60 (4815360 centavos)
+Diferencia exacta        : $0.00 (0 centavos) -> OK
+Movimientos activos SQL  : 61 (esperados: 61) -> OK
+
+Detalle de carteras finales:
+  - [1] Efectivo (USD): $24655.35
+  - [2] Ahorro (USD): $23498.25
+
+--- MÉTRICAS ESTADÍSTICAS GLOBALES ---
+Éxitos / Fallos                             : 240 / 0 (n = 240)
+Fiabilidad empírica (n - f) / n             : 100.0000%
+Tasa de fallos observada (f / n)            : 0.0000%
+Cota inferior Cleanroom/Clopper-Pearson 95% : 98.7595% (fórmula: 0.05^(1/240))
+Cota superior tasa de fallo (1 - R_inf_95)  : 1.2405%
+IC Wilson 95% global                        : [98.42%, 100.00%]
+Latencia global media / P95                 : 35.98 ms / 83.04 ms
+
+--- DICTAMEN DE CERTIFICACIÓN ---
+CERTIFICADO EN BL1 (v2.0.0-BL1): 240/240 transacciones conformes a especificación (0 fallos), fiabilidad empírica 100.00%, cota inferior exacta Cleanroom/Clopper-Pearson 95% = 98.76% (tasa de fallo <= 1.24%), IC Wilson 95% = [98.42%, 100.00%]. Invariante contable global verificada con diferencia exacta $0.00.
+
+--- ARCHIVOS GENERADOS ---
+CSV  : evidencias\BL1\fase3_cleanroom_muestra.csv
+JSON : evidencias\BL1\fase3_cleanroom_certificacion.json
+TXT  : evidencias/BL1/fase3_cleanroom_ejecucion.txt
+================================================================================

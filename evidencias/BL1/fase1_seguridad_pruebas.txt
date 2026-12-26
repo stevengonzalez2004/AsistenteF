@@ -1,0 +1,90 @@
+========================================================================
+FASE 1 - SEGURIDAD EN EL CICLO DE VIDA (v2.0.0-BL1)
+Responsable: Anthony Jolaus Chevez Romero <achevez2@utmachala.edu.ec>
+Fecha UTC: 2026-12-26T21:48:16.016Z
+Entorno: Express + PGlite memory:// | Node.js v25.9.0
+========================================================================
+
+Servidor efímero iniciado en http://127.0.0.1:20197
+Activos semilla listos (carteraA=2, carteraB=1, movB=2, grupoB=1)
+
+[PASS] SEC-01 | Positiva | RF-01  | HTTP 200 | 127ms | JWT alg=HS256, refreshToken emitido, auditoria.id=8
+[PASS] SEC-02 | Negativa | RF-01  | HTTP 401/401/401 | 28ms | alterado=401, expirado=401, revocado=401
+[PASS] SEC-03 | Positiva | RF-02  | HTTP 200/200 | 66ms | eventos=9, bd=UP, sin_secretos=true
+[PASS] SEC-04 | Negativa | RF-02  | HTTP 403/403/403/403/403 | 34ms | 5/5 bloqueados con 403, solicitudes=0
+[PASS] SEC-05 | Negativa | RF-03  | HTTP 403/409/409 | 46ms | auto-escalamiento=403, self-disable=409, ultimo-admin=409, admin->AUDITOR(userC)=200
+[PASS] SEC-06 | Negativa | RNF-02 | HTTP 404/404/404/404/404 | 68ms | 5/5 vectores IDOR bloqueados (404/404/404/404/404)
+[PASS] SEC-07 | Positiva | RNF-02 | HTTP 200/200 | 21ms | saldoB=200.00, movB.monto=50.00, integridad=100%
+[PASS] SEC-08 | Negativa | RF-08  | HTTP 400 (8/8) | 67ms | SQLi(3/3)=400, montos(5/5)=400, usuarios=5
+[PASS] SEC-09 | Negativa | RNF-01 | HTTP 201 | 29ms | XSS neutralizado ("Nota &lt;script&gt;alert(1)&lt;/script&gt; alert(1)"), CSP=true, nosniff=true, X-Powered-By=ausente
+[PASS] SEC-11 | Negativa | RF-05  | HTTP 409/409 | 65ms | sobregiro=409 (saldo=110.00 intacto), idem_conflict=409
+[PASS] SEC-10 | Negativa | RNF-01 | HTTP 429 | 2580ms | 429 desde intento #20 (5/24 bloqueados), key_hash HMAC-SHA256 sin IP plana
+[PASS] SEC-12 | Positiva | RF-10  | HTTP SQL OK | 5ms | LOGIN=5, LOGIN_FALLIDO=19, LOGOUT=1, USUARIO_ACTUALIZADO=1, sin_secretos=true
+
+------------------------------------------------------------------------
+Resumen script directo: 12/12 PASS | 0 FAIL | 67 requests HTTP | 10880ms
+Conteo por requisito: {"RF-01":2,"RF-02":2,"RF-03":1,"RNF-02":2,"RF-08":1,"RNF-01":2,"RF-05":1,"RF-10":1}
+Requisitos con >2 casos: 0
+------------------------------------------------------------------------
+
+>>> Ejecutando suite oficial: node --test backend/tests/security-negative.test.cjs
+2026-12-26T21:48:42.567Z Login exitoso: usuario 1 [correo] 
+2026-12-26T21:48:42.822Z Login exitoso: usuario 2 [correo] 
+2026-12-26T21:48:43.080Z Login exitoso: usuario 3 [correo] 
+2026-12-26T21:48:43.241Z Login exitoso: usuario 4 [correo] 
+2026-12-26T21:48:43.370Z Movimiento registrado por usuario 4: tipo=GASTO, monto=50. 
+2026-12-26T21:48:43.571Z Login exitoso: usuario 5 [correo] 
+✔ SEC-01 (Positiva, RF-01): Login válido emite JWT HS256 + refreshToken (200) y audita LOGIN (15794.3708ms)
+✔ SEC-02 (Negativa, RF-01): JWT alterado, expirado (>1800s) y revocado tras logout rechazados con 401 (35.2149ms)
+2026-12-26T21:48:43.657Z El administrador con ID 2 está consultando el dashboard global. 
+✔ SEC-03 (Positiva, RF-02): AUDITOR accede (200) a auditoría y dashboard-admin sin hashes ni secretos (88.7526ms)
+✔ SEC-04 (Negativa, RF-02): AUDITOR bloqueado (403) en escrituras sin recibos en solicitudes; USUARIO bloqueado (403) en admin/auditoría (46.8077ms)
+2026-12-26T21:48:43.774Z Error al deshabilitar usuario: 
+2026-12-26T21:48:43.776Z DELETE /api/usuarios/1 - 409 ERROR
+2026-12-26T21:48:43.794Z Error al actualizar usuario: 
+2026-12-26T21:48:43.795Z PUT /api/usuarios/1 - 409 ERROR
+2026-12-26T21:48:43.811Z Usuario 5 actualizado por admin. 
+✔ SEC-05 (Negativa, RF-03): Bloqueo de auto-escalamiento de privilegios (403) y protección del último administrador (409) (59.6072ms)
+2026-12-26T21:48:43.864Z Error en editarWeb (Movimiento ID: 2): 
+2026-12-26T21:48:43.865Z PUT /api/movimientos/2 - 404 ERROR
+2026-12-26T21:48:43.897Z Error en eliminarWeb (Movimiento ID: 2): 
+2026-12-26T21:48:43.897Z DELETE /api/movimientos/2 - 404 ERROR
+✔ SEC-06 (Negativa, RNF-02): Anti-IDOR/BOLA impide que Usuario A modifique o lea recursos privados de Usuario B (97.6325ms)
+✔ SEC-07 (Positiva, RNF-02): Aislamiento verificado: Usuario B conserva carteras, saldos e historial intactos (22.431ms)
+✔ SEC-08 (Negativa, RF-08): Payloads SQLi y montos fuera de dominio rechazados con 400; tablas íntegras (78.1531ms)
+2026-12-26T21:48:44.051Z Movimiento registrado por usuario 3: tipo=INGRESO, monto=10. 
+✔ SEC-09 (Negativa, RNF-01): Sanitización XSS recursiva y cabeceras Helmet verificadas (40.763ms)
+2026-12-26T21:48:44.086Z POST /api/movimientos - 409 ERROR
+2026-12-26T21:48:44.119Z Movimiento registrado por usuario 3: tipo=INGRESO, monto=5. 
+✔ SEC-11 (Negativa, RF-05): Sobregiro rechazado (409) conservando saldo; colisión de Idempotency-Key rechazada (409) (78.5515ms)
+2026-12-26T21:48:44.268Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:44.398Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:44.533Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:44.674Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:44.810Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:44.934Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:45.054Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:45.179Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:45.301Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:45.425Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:45.573Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:45.719Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:45.912Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:46.073Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:46.212Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:46.349Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:46.494Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:46.645Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+2026-12-26T21:48:46.786Z Intento de login fallido para correo [correo] contraseña incorrecta. 
+✔ SEC-10 (Negativa, RNF-01): Fuerza bruta dispara HTTP 429 (limiterAuth) y PostgresRateLimitStore solo guarda key_hash HMAC-SHA256 (2679.0256ms)
+✔ SEC-12 (Positiva, RF-10): Auditoría SQL confirma LOGIN_FALLIDO, LOGIN, LOGOUT y acción administrativa sin secretos (5.8589ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19928.0005
+
+>>> Exit code node --test: 0

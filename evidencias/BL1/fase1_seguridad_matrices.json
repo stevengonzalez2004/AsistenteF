@@ -1,0 +1,487 @@
+{
+  "metadatos": {
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 1 — Seguridad en el Ciclo de Vida",
+    "responsable": "Anthony Jolaus Chevez Romero",
+    "correo": "achevez2@utmachala.edu.ec",
+    "fecha_iso": "2026-12-26T21:48:16.016Z",
+    "node_version": "v25.9.0",
+    "motor_bd_prueba": "PGlite memory://",
+    "resumen_ejecucion": {
+      "total_casos": 12,
+      "aprobados": 12,
+      "fallidos": 0,
+      "positivas": 4,
+      "negativas": 8,
+      "total_peticiones_http": 67,
+      "duracion_total_ms": 30998,
+      "conteo_por_requisito": {
+        "RF-01": 2,
+        "RF-02": 2,
+        "RF-03": 1,
+        "RNF-02": 2,
+        "RF-08": 1,
+        "RNF-01": 2,
+        "RF-05": 1,
+        "RF-10": 1
+      },
+      "requisitos_con_mas_de_2_casos": 0,
+      "node_test_exit_code": 0
+    }
+  },
+  "casos_prueba": [
+    {
+      "id": "SEC-01",
+      "tipo": "Positiva",
+      "requisito": "RF-01",
+      "http_esperado": "200",
+      "http_observado": "200",
+      "estado": "PASS",
+      "duracion_ms": 127,
+      "evidencia_real": {
+        "alg": "HS256",
+        "claim_id": 5,
+        "claim_rol": "USUARIO",
+        "auditoria_login_id": 8,
+        "refresh_emitido": true
+      }
+    },
+    {
+      "id": "SEC-02",
+      "tipo": "Negativa",
+      "requisito": "RF-01",
+      "http_esperado": "401/401/401",
+      "http_observado": "401/401/401",
+      "estado": "PASS",
+      "duracion_ms": 28,
+      "evidencia_real": {
+        "firma_alterada_http": 401,
+        "expirado_iat_1900s_http": 401,
+        "logout_http": 200,
+        "revocado_token_version_http": 401
+      }
+    },
+    {
+      "id": "SEC-03",
+      "tipo": "Positiva",
+      "requisito": "RF-02",
+      "http_esperado": "200/200",
+      "http_observado": "200/200",
+      "estado": "PASS",
+      "duracion_ms": 66,
+      "evidencia_real": {
+        "auditoria_http": 200,
+        "dashboard_admin_http": 200,
+        "total_eventos": 9,
+        "filtra_hashes_o_secretos": false
+      }
+    },
+    {
+      "id": "SEC-04",
+      "tipo": "Negativa",
+      "requisito": "RF-02",
+      "http_esperado": "403/403/403/403/403",
+      "http_observado": "403/403/403/403/403",
+      "estado": "PASS",
+      "duracion_ms": 34,
+      "evidencia_real": {
+        "auditor_post_movimientos": 403,
+        "auditor_post_carteras_idem": 403,
+        "auditor_put_usuarios": 403,
+        "usuario_get_auditoria": 403,
+        "usuario_get_usuarios": 403,
+        "filas_solicitudes_auditor": 0
+      }
+    },
+    {
+      "id": "SEC-05",
+      "tipo": "Negativa",
+      "requisito": "RF-03",
+      "http_esperado": "403/409/409",
+      "http_observado": "403/409/409",
+      "estado": "PASS",
+      "duracion_ms": 46,
+      "evidencia_real": {
+        "usuario_auto_admin_http": 403,
+        "admin_self_disable_http": 409,
+        "degradar_ultimo_admin_http": 409,
+        "accion_admin_valida_http": 200,
+        "nuevo_rol_userC": "AUDITOR"
+      }
+    },
+    {
+      "id": "SEC-06",
+      "tipo": "Negativa",
+      "requisito": "RNF-02",
+      "http_esperado": "403/404",
+      "http_observado": "404/404/404/404/404",
+      "estado": "PASS",
+      "duracion_ms": 68,
+      "evidencia_real": {
+        "patch_cartera_B": 404,
+        "cerrar_cartera_B": 404,
+        "put_movimiento_B": 404,
+        "delete_movimiento_B": 404,
+        "get_grupo_B": 404
+      }
+    },
+    {
+      "id": "SEC-07",
+      "tipo": "Positiva",
+      "requisito": "RNF-02",
+      "http_esperado": "200/200",
+      "http_observado": "200/200",
+      "estado": "PASS",
+      "duracion_ms": 21,
+      "evidencia_real": {
+        "cartera_id": 1,
+        "nombre_intacto": "Cartera Privada B",
+        "saldo_actual": "200.00",
+        "movimiento_id": 2,
+        "movimiento_monto": "50.00"
+      }
+    },
+    {
+      "id": "SEC-08",
+      "tipo": "Negativa",
+      "requisito": "RF-08",
+      "http_esperado": "400",
+      "http_observado": "400 (8/8)",
+      "estado": "PASS",
+      "duracion_ms": 67,
+      "evidencia_real": {
+        "sqli_login": 400,
+        "sqli_usuario_id": 400,
+        "sqli_movimiento_id": 400,
+        "montos": {
+          "0": 400,
+          "-100": 400,
+          "NaN": 400,
+          "999999999999": 400,
+          "' OR 1=1 --": 400
+        },
+        "usuarios_intactos": 5
+      }
+    },
+    {
+      "id": "SEC-09",
+      "tipo": "Negativa",
+      "requisito": "RNF-01",
+      "http_esperado": "201",
+      "http_observado": "201",
+      "estado": "PASS",
+      "duracion_ms": 29,
+      "evidencia_real": {
+        "payload_entrada": "Nota <script>alert(1)</script> javascript:alert(1)",
+        "descripcion_persistida": "Nota &lt;script&gt;alert(1)&lt;/script&gt; alert(1)",
+        "helmet": {
+          "csp_presente": true,
+          "csp_muestra": "default-src 'self';script-src 'self' https://accounts.google.com/gsi/client;style-src 'sel",
+          "x_content_type_options": "nosniff",
+          "x_powered_by": null
+        }
+      }
+    },
+    {
+      "id": "SEC-11",
+      "tipo": "Negativa",
+      "requisito": "RF-05",
+      "http_esperado": "409/409",
+      "http_observado": "409/409",
+      "estado": "PASS",
+      "duracion_ms": 65,
+      "evidencia_real": {
+        "saldo_previo": 110,
+        "intento_gasto": 610,
+        "sobregiro_http": 409,
+        "saldo_posterior": 110,
+        "primera_idem_http": 201,
+        "conflicto_idem_http": 409
+      }
+    },
+    {
+      "id": "SEC-10",
+      "tipo": "Negativa",
+      "requisito": "RNF-01",
+      "http_esperado": "429",
+      "http_observado": "429",
+      "estado": "PASS",
+      "duracion_ms": 2580,
+      "evidencia_real": {
+        "primer_429_en_intento": 20,
+        "total_429": 5,
+        "ratelimit_limit": "20",
+        "ratelimit_remaining": "0",
+        "store_hits_secuencia": [
+          1,
+          2,
+          3
+        ],
+        "store_tras_decrement": 2,
+        "ip_en_texto_plano": false,
+        "key_hash_longitud": 64,
+        "filas_tras_reset": 0
+      }
+    },
+    {
+      "id": "SEC-12",
+      "tipo": "Positiva",
+      "requisito": "RF-10",
+      "http_esperado": "SQL",
+      "http_observado": "SQL OK",
+      "estado": "PASS",
+      "duracion_ms": 5,
+      "evidencia_real": {
+        "total_filas_auditoria": 31,
+        "conteos_por_accion": {
+          "INGRESO": 2,
+          "LOGIN": 5,
+          "LOGIN_FALLIDO": 19,
+          "LOGOUT": 1,
+          "MOVIMIENTO_CREADO": 3,
+          "USUARIO_ACTUALIZADO": 1
+        },
+        "secretos_expuestos": false
+      }
+    }
+  ],
+  "cadena_causal": [
+    {
+      "activo": "Sesiones y tokens JWT (access/refresh)",
+      "amenaza": "Suplantación de identidad o secuestro de sesión tras cierre/robo de token",
+      "vulnerabilidad": "Tokens falsificados, expirados o sin revocación efectiva en servidor",
+      "riesgo": {
+        "descripcion": "Acceso no autorizado prolongado a cuentas financieras de terceros",
+        "probabilidad": "Alta",
+        "impacto": "Crítico",
+        "nivel": "Crítico"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "JWT firmado con HS256, validación obligatoria de iat <= 1800s y revocación inmediata vía token_version incremental en logout",
+        "ubicacion_codigo": "backend/src/middlewares/authMiddleware.js; backend/src/routes/authRoutes.js"
+      },
+      "prueba": {
+        "id_caso": "SEC-01 / SEC-02",
+        "tipo": "Positiva / Negativa",
+        "requisito": "RF-01"
+      },
+      "evidencia": "SEC-01 (200, HS256 + LOGIN auditado) y SEC-02 (401 ante firma alterada, iat > 1800s y post-logout)."
+    },
+    {
+      "activo": "Módulo de auditoría y panel administrativo",
+      "amenaza": "Escalación horizontal/vertical o modificación indebida por perfiles de lectura",
+      "vulnerabilidad": "Ausencia de separación estricta entre permisos de lectura (AUDITOR) y escritura o fuga de credenciales en bitácoras",
+      "riesgo": {
+        "descripcion": "Alteración fraudulenta de registros contables o exposición de hashes y secretos",
+        "probabilidad": "Media",
+        "impacto": "Crítico",
+        "nivel": "Alto"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "Middlewares verificarAuditorOAdmin, bloquearEscrituraAuditor, guardia previa en operation.js y sanitización recursiva de llaves sensibles en bitácora",
+        "ubicacion_codigo": "backend/src/middlewares/authMiddleware.js; backend/src/middlewares/operation.js; backend/src/controllers/adminController.js"
+      },
+      "prueba": {
+        "id_caso": "SEC-03 / SEC-04",
+        "tipo": "Positiva / Negativa",
+        "requisito": "RF-02"
+      },
+      "evidencia": "SEC-03 (200 sin hashes/secretos) y SEC-04 (5/5 bloqueos 403 y 0 filas en solicitudes)."
+    },
+    {
+      "activo": "Control de roles y continuidad administrativa",
+      "amenaza": "Auto-asignación de privilegios de administrador o denegación de servicio administrativa (lockout)",
+      "vulnerabilidad": "Endpoints de gestión de usuarios sin validación de rol ni protección transaccional del último administrador",
+      "riesgo": {
+        "descripcion": "Toma total del sistema o pérdida irreversible de acceso administrativo",
+        "probabilidad": "Media",
+        "impacto": "Crítico",
+        "nivel": "Alto"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "verificarAdmin en rutas administrativas, prohibición de self-disable y verificación FOR UPDATE de administradores activos antes de degradar/deshabilitar",
+        "ubicacion_codigo": "backend/src/controllers/usuariosController.js; backend/src/models/usuariosModel.js"
+      },
+      "prueba": {
+        "id_caso": "SEC-05",
+        "tipo": "Negativa",
+        "requisito": "RF-03"
+      },
+      "evidencia": "SEC-05 (USUARIO->ADMIN 403, self-disable 409, degradar último admin 409)."
+    },
+    {
+      "activo": "Carteras, movimientos y grupos privados de usuarios",
+      "amenaza": "Acceso o manipulación directa a recursos ajenos (IDOR / BOLA)",
+      "vulnerabilidad": "Consultas SQL que filtran únicamente por ID del recurso sin verificar usuario_id o membresía activa",
+      "riesgo": {
+        "descripcion": "Robo de información financiera privada y destrucción o adulteración de saldos de terceros",
+        "probabilidad": "Alta",
+        "impacto": "Crítico",
+        "nivel": "Crítico"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "Filtro estricto por req.usuario.id en UPDATE/DELETE/SELECT y verificación de membresía activa en groupAccess con bloqueo FOR UPDATE",
+        "ubicacion_codigo": "backend/src/services/ledgerService.js; backend/src/finance/extra.js; backend/src/finance/service.js"
+      },
+      "prueba": {
+        "id_caso": "SEC-06 / SEC-07",
+        "tipo": "Negativa / Positiva",
+        "requisito": "RNF-02"
+      },
+      "evidencia": "SEC-06 (5/5 vectores IDOR bloqueados con 403/404) y SEC-07 (saldos e historial de B intactos)."
+    },
+    {
+      "activo": "Base de datos PostgreSQL y entradas monetarias",
+      "amenaza": "Inyección SQL (SQLi) e inyección de montos negativos, nulos o desbordantes",
+      "vulnerabilidad": "Concatenación de SQL o falta de validación estricta de dominio en identificadores y montos",
+      "riesgo": {
+        "descripcion": "Exfiltración masiva, borrado de tablas o corrupción contable por valores inválidos",
+        "probabilidad": "Alta",
+        "impacto": "Crítico",
+        "nivel": "Crítico"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "Consultas parametrizadas ($1..$n), validadores express-validator isInt y parser decimal BigInt v.money ($0.01 a $999,999,999.99)",
+        "ubicacion_codigo": "backend/src/validators/movimientosValidators.js; backend/src/validators/authValidators.js; backend/src/utils/validation.js"
+      },
+      "prueba": {
+        "id_caso": "SEC-08",
+        "tipo": "Negativa",
+        "requisito": "RF-08"
+      },
+      "evidencia": "SEC-08 (8/8 payloads SQLi y montos fuera de dominio rechazados con 400; 5 usuarios intactos)."
+    },
+    {
+      "activo": "Superficie web/API y contenido ingresado por el usuario",
+      "amenaza": "Cross-Site Scripting (XSS) almacenado y sniffing/exposición de tecnología del servidor",
+      "vulnerabilidad": "Persistencia de etiquetas HTML/JS o esquemas peligrosos y ausencia de cabeceras de seguridad HTTP",
+      "riesgo": {
+        "descripcion": "Ejecución de scripts maliciosos en navegadores de clientes y reconocimiento de stack",
+        "probabilidad": "Media",
+        "impacto": "Alto",
+        "nivel": "Alto"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "sanitizarMiddleware recursivo con xss + limpieza de javascript:/vbscript: y middleware Helmet con CSP, X-Content-Type-Options: nosniff y x-powered-by deshabilitado",
+        "ubicacion_codigo": "backend/src/middlewares/sanitizarMiddleware.js; backend/src/app.js"
+      },
+      "prueba": {
+        "id_caso": "SEC-09",
+        "tipo": "Negativa",
+        "requisito": "RNF-01"
+      },
+      "evidencia": "SEC-09 (<script> y javascript: neutralizados; CSP=true, nosniff=nosniff, X-Powered-By=ausente)."
+    },
+    {
+      "activo": "Endpoint de autenticación y privacidad de IPs en rate limiting",
+      "amenaza": "Fuerza bruta / relleno de credenciales y exposición de direcciones IP en tabla compartida",
+      "vulnerabilidad": "Ausencia de límite de intentos fallidos o almacenamiento en texto plano de direcciones IP",
+      "riesgo": {
+        "descripcion": "Compromiso de contraseñas por intentos masivos o fuga de metadatos PII (IPs) ante acceso a BD",
+        "probabilidad": "Alta",
+        "impacto": "Alto",
+        "nivel": "Alto"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "limiterAuth (máx. 20 fallos/15min, skipSuccessfulRequests=true) y PostgresRateLimitStore con key_hash HMAC-SHA256 en af_rate_limits",
+        "ubicacion_codigo": "backend/src/middlewares/rateLimitMiddleware.js; backend/src/utils/postgresRateLimitStore.js; database/migrations/004_limits.sql"
+      },
+      "prueba": {
+        "id_caso": "SEC-10",
+        "tipo": "Negativa",
+        "requisito": "RNF-01"
+      },
+      "evidencia": "SEC-10 (HTTP 429 confirmado tras superar 20 fallos; af_rate_limits almacena exclusivamente key_hash HMAC-SHA256 de 64 hex)."
+    },
+    {
+      "activo": "Integridad transaccional de saldos e idempotencia",
+      "amenaza": "Sobregiro de cuentas y ejecución duplicada/alterada por reintentos con misma Idempotency-Key",
+      "vulnerabilidad": "Verificación de saldo sin bloqueo pesimista o reutilización de claves idempotentes sin huella criptográfica del cuerpo",
+      "riesgo": {
+        "descripcion": "Saldos negativos inconsistentes y operaciones financieras no autorizadas o divergentes",
+        "probabilidad": "Media",
+        "impacto": "Crítico",
+        "nivel": "Alto"
+      },
+      "control": {
+        "tipo": "Preventivo",
+        "mecanismo_real": "Transacción ACID con SELECT ... FOR UPDATE en cuentas, rechazo ante saldo insuficiente y huella SHA-256 en tabla solicitudes",
+        "ubicacion_codigo": "backend/src/services/ledgerService.js; backend/src/middlewares/operation.js; database/migrations/005_spaces.sql"
+      },
+      "prueba": {
+        "id_caso": "SEC-11",
+        "tipo": "Negativa",
+        "requisito": "RF-05"
+      },
+      "evidencia": "SEC-11 (sobregiro 409 con saldo intacto; colisión de Idempotency-Key con cuerpo distinto rechazada con 409)."
+    },
+    {
+      "activo": "Bitácora de auditoría e investigación forense",
+      "amenaza": "Repudio de acciones críticas o fuga de credenciales dentro de los logs de auditoría",
+      "vulnerabilidad": "Falta de trazabilidad persistente o serialización accidental de contraseñas y tokens en el campo detalle",
+      "riesgo": {
+        "descripcion": "Imposibilidad de detectar intrusiones o compromiso secundario al leer la bitácora",
+        "probabilidad": "Media",
+        "impacto": "Alto",
+        "nivel": "Alto"
+      },
+      "control": {
+        "tipo": "Detectivo",
+        "mecanismo_real": "Registro persistente en tabla auditoria (LOGIN_FALLIDO, LOGIN, LOGOUT, USUARIO_ACTUALIZADO) con campos acotados y filtro de llaves sensibles",
+        "ubicacion_codigo": "backend/src/utils/auditoria.js; backend/src/controllers/authControllers.js; backend/src/controllers/adminController.js"
+      },
+      "prueba": {
+        "id_caso": "SEC-12",
+        "tipo": "Positiva",
+        "requisito": "RF-10"
+      },
+      "evidencia": "SEC-12 (verificación SQL directa confirma los 4 tipos de evento con 0 secretos/tokens/passwords expuestos)."
+    }
+  ],
+  "matriz_ciclo_vida": [
+    {
+      "etapa": "Requisitos",
+      "riesgo": "Omisión de requisitos de seguridad, segregación de roles (RF-02), anti-IDOR (RNF-02) y retención auditable (RF-10) desde la especificación.",
+      "practica": "Definición explícita de requisitos funcionales y no funcionales de seguridad (RF-01..RF-10, RNF-01, RNF-02) con matriz de trazabilidad acotada a máximo 2 casos por requisito.",
+      "evidencia": "Matriz de casos SEC-01..SEC-12 en evidencias/BL1/fase1_seguridad_matrices.json (0 requisitos con >2 casos)."
+    },
+    {
+      "etapa": "Diseño",
+      "riesgo": "Escalamiento de privilegios, condiciones de carrera en saldos, exposición de IPs y revocación imposible de JWT stateless.",
+      "practica": "Arquitectura de defensa en profundidad: token_version en usuarios, rol AUDITOR de solo lectura, locking pesimista FOR UPDATE, tabla solicitudes para idempotencia con SHA-256 y af_rate_limits con HMAC-SHA256.",
+      "evidencia": "database/migrations/004_limits.sql, 005_spaces.sql, 006_rol_auditor.sql y cadena causal de 9 activos."
+    },
+    {
+      "etapa": "Implementación",
+      "riesgo": "Inyección SQL, XSS almacenado, deserialización peligrosa, valores monetarios inválidos y filtrado de secretos en API/auditoría.",
+      "practica": "Consultas SQL parametrizadas, aritmética monetaria BigInt en centavos, sanitizarMiddleware recursivo, cabeceras Helmet CSP/nosniff y sanitización de detalles sensibles en auditoría.",
+      "evidencia": "backend/src/middlewares/*, backend/src/utils/validation.js, backend/src/services/ledgerService.js."
+    },
+    {
+      "etapa": "Pruebas",
+      "riesgo": "Regresiones silenciosas de autorización, validación o revocación cuando solo se ejecutan casos de camino feliz.",
+      "practica": "Suite automatizada de pruebas de seguridad negativas y positivas reales (Express + PGlite memory://) ejecutada con node:test y runner independiente.",
+      "evidencia": "backend/tests/security-negative.test.cjs y evidencias/BL1/fase1_seguridad_pruebas.txt (12/12 PASS)."
+    },
+    {
+      "etapa": "Despliegue",
+      "riesgo": "Exposición en producción sin HTTPS/HSTS, rate limit volátil en memoria entre réplicas o configuración débil de CORS/secretos.",
+      "practica": "Separación estricta entre modo local y cloud en runtimeConfig (trust proxy, HSTS, CORS restrictivo, PostgreSQL obligatorio y PostgresRateLimitStore compartido).",
+      "evidencia": "backend/src/app.js, backend/src/middlewares/rateLimitMiddleware.js, backend/src/utils/postgresRateLimitStore.js."
+    },
+    {
+      "etapa": "Mantenimiento",
+      "riesgo": "Deterioro de controles ante cambios futuros, abuso persistente sin visibilidad o pérdida de trazabilidad forense.",
+      "practica": "Bitácora de auditoría consultable por AUDITOR (solo lectura), limpieza automática de contadores expirados en af_rate_limits y re-ejecución reproducible de la suite sobre cada línea base.",
+      "evidencia": "GET /api/reportes/auditoria (SEC-03), limpieza en PostgresRateLimitStore (SEC-10) y verificación SQL en SEC-12."
+    }
+  ],
+  "justificacion_seguridad_tardia": "Aplicar seguridad únicamente al final del ciclo de vida (justo antes de desplegar o tras una auditoría externa) falla en tres dimensiones críticas. Primero, arquitectónicamente: controles transversales como el aislamiento multi-tenant por usuario_id (anti-IDOR), la revocación inmediata de JWT mediante token_version, el rol AUDITOR de solo lectura transversal a operation.js y la idempotencia transaccional con huella SHA-256 sobre FOR UPDATE no pueden agregarse como parches superficiales sin rediseñar el esquema de base de datos, los middlewares y los contratos de API. Segundo, económicamente: corregir una vulnerabilidad estructural como inyección SQL, corrupción por punto flotante o falta de segregación de privilegios en producción multiplica entre 10x y 30x el esfuerzo respecto a prevenirla en diseño e implementación, además de exigir migraciones riesgosas sobre datos financieros reales. Tercero, operativamente: cuando la trazabilidad (auditoria), la limitación de tasa con privacidad de IP (af_rate_limits con HMAC-SHA256) y las pruebas negativas automatizadas se difieren, el sistema opera sin observabilidad ante ataques de fuerza bruta o manipulación de saldos y cada cambio posterior carece de red de seguridad contra regresiones."
+}
