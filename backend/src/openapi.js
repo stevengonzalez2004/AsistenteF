@@ -27,7 +27,7 @@ function spec(router){
  const admin=prefix==='usuarios'&&parts[1]!=='me'||prefix==='reportes'&&!['hoy','mes','balance','categorias'].includes(last)||path==='/configuracion/admin';
  for(const method of Object.keys(route.methods)){
  const parameters=[...path.matchAll(/\{(\w+)\}/g)].map(([,name])=>({name,in:'path',required:true,schema:{type:name==='id'?'integer':'string'}}));
- const fields=({panel:'mes moneda',historial:'mes cartera',conversion:'moneda',usuarios:'page limit q rol estado',buscar:'correo',presupuestos:'mes',movimientos:'page limit q',generar:'tipo moneda anio',exportar:prefix==='reportes'?'tipo formato moneda anio':'mes cartera formato','dashboard-admin':'moneda'})[last];
+ const fields=({panel:'mes moneda',historial:'mes cartera',conversion:'moneda',usuarios:'page limit q rol estado',buscar:'correo',presupuestos:'mes',movimientos:'page limit q',generar:'tipo moneda anio',exportar:prefix==='reportes'?'tipo formato moneda anio':'mes cartera formato','dashboard-admin':'moneda',auditoria:'page limit accion entidad'})[last];
  if(method==='get'&&fields)for(const name of fields.split(' '))parameters.push({name,in:'query',schema:{type:'string'}});
  const op={tags:[prefix],summary:method.toUpperCase()+' · '+parts.slice(1).join(' / ') + (parts.length===1?prefix:''),description:((admin||prefix==='configuracion'&&method==='put')?'ADMINISTRADOR. ':'')+descriptions[prefix],
  security:prefix==='auth'&&last!=='logout'||path==='/configuracion'&&method==='get'?[]:[{bearer:[]}],parameters,

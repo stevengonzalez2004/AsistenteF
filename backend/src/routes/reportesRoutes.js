@@ -4,7 +4,7 @@ const router = express.Router();
 const reportesController = require('../controllers/reportesController');
 const adminController = require('../controllers/adminController');
 const reportesAdminController = require('../controllers/reportesAdminController');
-const { verificarToken, verificarAdmin } = require('../middlewares/authMiddleware');
+const { verificarToken, verificarAuditorOAdmin } = require('../middlewares/authMiddleware');
 const asyncHandler = require('../utils/asyncHandler');
 
 // ==========================================
@@ -16,18 +16,19 @@ router.get('/web/hoy', verificarToken, asyncHandler(reportesController.hoyWeb));
 router.get('/web/mes', verificarToken, asyncHandler(reportesController.mesWeb));
 router.get('/web/balance', verificarToken, asyncHandler(reportesController.balanceWeb));
 router.get('/web/categorias', verificarToken, asyncHandler(reportesController.categoriasWeb));
-router.get('/web/metricas-globales', verificarToken, verificarAdmin, asyncHandler(adminController.verMetricas));
-router.get('/web/dashboard-admin', verificarToken, verificarAdmin, asyncHandler(adminController.verDashboardAdmin));
+router.get('/web/metricas-globales', verificarToken, verificarAuditorOAdmin, asyncHandler(adminController.verMetricas));
+router.get('/web/dashboard-admin', verificarToken, verificarAuditorOAdmin, asyncHandler(adminController.verDashboardAdmin));
 
 // ==========================================
-// MÓDULO DE REPORTES (Administración, protegidas)
+// MÓDULO DE REPORTES (Administración / Auditoría, protegidas)
 // ==========================================
-router.use('/admin',verificarToken,verificarAdmin,(req,res,next)=>{
+router.get('/auditoria', verificarToken, verificarAuditorOAdmin, asyncHandler(adminController.verBitacoraAuditoria));
+router.use('/admin',verificarToken,verificarAuditorOAdmin,(req,res,next)=>{
  if(!['ingresos-mensuales','gastos-mensuales','balance-mensual','balance-anual','comparativas','top-categorias'].includes(req.query.tipo)||req.query.usuarioId!==undefined)
     return res.status(403).json({message:'Solo se permiten informes agregados.'});
  next();
 });
-router.get('/admin/generar', verificarToken, verificarAdmin, asyncHandler(reportesAdminController.generar));
-router.get('/admin/exportar', verificarToken, verificarAdmin, asyncHandler(reportesAdminController.exportar));
+router.get('/admin/generar', verificarToken, verificarAuditorOAdmin, asyncHandler(reportesAdminController.generar));
+router.get('/admin/exportar', verificarToken, verificarAuditorOAdmin, asyncHandler(reportesAdminController.exportar));
 
 module.exports = router;

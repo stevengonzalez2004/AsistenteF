@@ -14,3 +14,11 @@ exports.verificarToken=async(req,res,next)=>{
  }catch(error){next(error);}
 };
 exports.verificarAdmin=(req,res,next)=>{if(!['ADMIN','ADMINISTRADOR'].includes(req.usuario?.rol))return res.status(403).json({message:'Se requieren permisos de administrador.'});next();};
+exports.verificarAuditorOAdmin=(req,res,next)=>{
+ if(!['ADMIN','ADMINISTRADOR','AUDITOR'].includes(String(req.usuario?.rol||'').toUpperCase()))return res.status(403).json({success:false,message:'Se requieren permisos de auditoría o administración.',code:'FORBIDDEN_ROLE'});
+ next();
+};
+exports.bloquearEscrituraAuditor=(req,res,next)=>{
+ if(String(req.usuario?.rol||'').toUpperCase()==='AUDITOR'&&!['GET','HEAD','OPTIONS'].includes(req.method.toUpperCase()))return res.status(403).json({success:false,message:'El rol AUDITOR es de solo lectura y no permite modificar recursos.',code:'AUDITOR_READ_ONLY'});
+ next();
+};

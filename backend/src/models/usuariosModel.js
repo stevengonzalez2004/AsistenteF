@@ -175,7 +175,7 @@ class UsuariosModel {
         const query = usuariosQueries.GENERAR_ACTUALIZACION_ADMIN(campos, valores.length);
 
         return db.withTransaction(async client => {
-            if(datos.rol === 'USUARIO') {
+            if(datos.rol && !['ADMIN','ADMINISTRADOR'].includes(datos.rol)) {
                 const admins=(await client.query("SELECT id FROM usuarios WHERE rol IN ('ADMIN','ADMINISTRADOR') AND deleted_at IS NULL ORDER BY id FOR UPDATE")).rows;
                 if(admins.length===1 && admins[0].id===id) throw require('../utils/validation').bad('Debe permanecer al menos un administrador activo.',409);
             }

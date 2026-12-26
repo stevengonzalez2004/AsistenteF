@@ -1,6 +1,6 @@
 'use strict';
 const router=require('express').Router();
-const {verificarToken}=require('../middlewares/authMiddleware');
+const {verificarToken,bloquearEscrituraAuditor}=require('../middlewares/authMiddleware');
 const spaces=require('../finance/spaces');
 const extra=require('../finance/extra');
 const service=require('../finance/service');
@@ -8,7 +8,7 @@ const currency=require('../finance/currency');
 const {id}=require('../finance/validation');
 const mc=require('../finance/multicurrency');
 const fx=require('../finance/fx');
-router.use(verificarToken);
+router.use(verificarToken,bloquearEscrituraAuditor);
 router.use((req,res,next)=>{if(['POST','PUT','PATCH'].includes(req.method)){if(!req.body||typeof req.body!=='object'||Array.isArray(req.body))return res.status(400).json({success:false,message:'Envía un objeto JSON con los datos de la operación.',code:'VALIDACION'});}next();});
 function endpoint(fn){return async(req,res)=>{try{const uid=id(req.usuario.id);const data=await fn(uid,req);res.json({success:true,data});}catch(e){let status=e.status||500,message=e.message,code=e.code||'ERROR';if(e.code==='23505'){status=409;message='Ya existe un registro con esos datos.';code='DUPLICADO';}if(e.code==='P0001'){status=409;code='REGLA_MONEDA';}if(status===500){message='No se pudo completar la operación. Inténtalo nuevamente.';code='ERROR_INTERNO';console.error('[finanzas]',e.code||e.name);}res.status(status).json({success:false,message,code,...(e.cotizacion?{cotizacion:e.cotizacion}:{})});}};}
 router.get('/panel',endpoint((u,r)=>service.panel(u,r.query.mes,r.query.moneda)));

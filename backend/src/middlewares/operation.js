@@ -10,6 +10,9 @@ module.exports=(req,res,next)=>{
  const hash=createHash('sha256').update(JSON.stringify([req.method,req.originalUrl,req.body])).digest('hex');
  verificarToken(req,res,err=>{
   if(err)return next(err);
+  if(String(req.usuario?.rol||'').toUpperCase()==='AUDITOR'){
+   return res.status(403).json({success:false,message:'El rol AUDITOR es de solo lectura y no permite modificar recursos.',code:'AUDITOR_READ_ONLY'});
+  }
   const send=res.json.bind(res);
   let response;
   db.withTransaction(async c=>{

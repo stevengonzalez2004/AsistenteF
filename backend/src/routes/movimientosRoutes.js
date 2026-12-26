@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const movimientosController = require('../controllers/movimientosController');
-const { verificarToken } = require('../middlewares/authMiddleware');
+const { verificarToken, bloquearEscrituraAuditor } = require('../middlewares/authMiddleware');
 const asyncHandler = require('../utils/asyncHandler');
 const { validarCampos } = require('../middlewares/validadorMiddleware');
 const {
@@ -12,6 +12,8 @@ const {
 } = require('../validators/movimientosValidators');
 
 // POST /api/movimientos - Registrar un nuevo movimiento
+router.use(verificarToken, bloquearEscrituraAuditor);
+
 router.post('/', verificarToken, validarCreacionMovimiento, validarCampos, asyncHandler(movimientosController.registrar));
 
 // POST /api/movimientos/cuentas - Crear una cuenta nueva para el usuario autenticado

@@ -87,13 +87,13 @@ class UsuariosController {
         try {
             const idUsuario = parseInt(req.params.id);
             if(Object.keys(req.body).some(k=>k!=='rol'))return res.status(403).json({message:'Solo puedes administrar el rol.'});
-            if(!['USUARIO','ADMINISTRADOR'].includes(req.body.rol))throw validation.bad('Rol inválido.');
+            if(!['USUARIO','ADMINISTRADOR','AUDITOR'].includes(req.body.rol))throw validation.bad('Rol inválido.');
             const datos={rol:req.body.rol};
             const resultado = await usuariosModel.ActualizarUsuarioAdmin(idUsuario, datos);
             if (resultado.rows.length === 0) return res.status(404).json({ message: 'Usuario no encontrado' });
 
             logger.info(`Usuario ${idUsuario} actualizado por admin.`);
-            await registrarAuditoria(req, { accion: 'USUARIO_ACTUALIZADO', entidad: 'usuarios', entidadId: idUsuario, detalle: { campos: Object.keys(datos) } });
+            await registrarAuditoria(req, { accion: 'USUARIO_ACTUALIZADO', entidad: 'usuarios', entidadId: idUsuario, detalle: { campos: Object.keys(datos), nuevoRol: req.body.rol } });
             res.status(200).json({
                 success: true,
                 data: mapUsuario(resultado.rows[0]),
