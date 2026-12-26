@@ -1,1 +1,1 @@
-export const environment = { production: true, apiBaseUrl: '/api' };
+export const environment = { production: true, apiBaseUrl: 'https://asistentef.onrender.com/api' };
