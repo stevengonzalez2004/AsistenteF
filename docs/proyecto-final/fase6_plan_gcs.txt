@@ -1,0 +1,86 @@
+================================================================================
+FASE 6 — PLAN DE GESTIÓN DE CONFIGURACIÓN DEL SOFTWARE (GCS)
+Proyecto   : Sistema de Misión Crítica — Asistente Financiero v2
+Institución: Universidad Técnica de Machala (UTMACH) · Ingeniería de Software II
+Docente    : Ing. Jimmy Molina Ríos, Ph.D.
+Línea Base : v2.0.0-BL1
+Responsable: Steven Sebastián González Gualotuña (sgonzalez7@utmachala.edu.ec)
+Fecha ISO  : 2026-12-26T22:56:16.806Z
+================================================================================
+
+1. INVENTARIO REAL DE ELEMENTOS DE CONFIGURACIÓN (30 ECS)
+--------------------------------------------------------------------------------
+ID      | TIPO             | LÍNEA BASE | ESTADO    | BYTES     | RUTA
+--------+------------------+------------+-----------+-----------+----------------------------------------------
+ECS-001 | Requisitos       | LB-REQ     | Congelado |      6157 | docs/ESTADO_REQUISITOS.md
+ECS-002 | Requisitos       | LB-REQ     | Congelado |       962 | docs/ROLES_PERMISOS.md
+ECS-003 | Modelo Formal    | LB-REQ     | Congelado |     21666 | docs/formal/fase4_especificacion_formal.json
+ECS-004 | Modelo Formal    | LB-REQ     | Congelado |     10313 | docs/formal/fase4_especificacion_formal.txt
+ECS-005 | Modelo Formal    | LB-REQ     | Congelado |      8960 | docs/formal/fase5_modelo_estados.json
+ECS-006 | Migración BD     | LB-BUILD   | Congelado |      7143 | database/migrations/000_core.sql
+ECS-007 | Migración BD     | LB-BUILD   | Congelado |     10181 | database/migrations/003_multicurrency.sql
+ECS-008 | Migración BD     | LB-BUILD   | Congelado |      3337 | database/migrations/005_spaces.sql
+ECS-009 | Migración BD     | LB-BUILD   | Congelado |       571 | database/migrations/006_rol_auditor.sql
+ECS-010 | Código Backend   | LB-BUILD   | Congelado |      1862 | backend/src/middlewares/authMiddleware.js
+ECS-011 | Código Backend   | LB-BUILD   | Congelado |      1812 | backend/src/middlewares/operation.js
+ECS-012 | Código Backend   | LB-BUILD   | Congelado |      8519 | backend/src/finance/multicurrency.js
+ECS-013 | Código Backend   | LB-BUILD   | Congelado |      7755 | backend/src/controllers/adminController.js
+ECS-014 | Código Backend   | LB-BUILD   | Congelado |     24292 | backend/src/controllers/usuariosController.js
+ECS-015 | Código Backend   | LB-BUILD   | Congelado |      5837 | backend/src/openapi.js
+ECS-016 | Código Frontend  | LB-BUILD   | Congelado |      5728 | frontend/src/app/core/auth.service.ts
+ECS-017 | Código Frontend  | LB-BUILD   | Congelado |       541 | frontend/src/app/core/auditor.guard.ts
+ECS-018 | Código Frontend  | LB-BUILD   | Congelado |      3373 | frontend/src/app/pages/auditoria/auditoria.ts
+ECS-019 | Código Frontend  | LB-REL     | Congelado |        99 | frontend/src/environments/environment.prod.ts
+ECS-020 | Código Mobile    | LB-BUILD   | Congelado |      6662 | mobile/lib/api.dart
+ECS-021 | Código Mobile    | LB-BUILD   | Congelado |     21565 | mobile/lib/features/home.dart
+ECS-022 | Suite de Pruebas | LB-BUILD   | Congelado |      8920 | backend/tests/auditor-rbac.test.cjs
+ECS-023 | Suite de Pruebas | LB-BUILD   | Congelado |     20369 | backend/tests/security-negative.test.cjs
+ECS-024 | Suite de Pruebas | LB-BUILD   | Congelado |     11115 | backend/tests/formal-invariants.test.cjs
+ECS-025 | Suite de Pruebas | LB-BUILD   | En control |      5163 | backend/tests/validacion.test.cjs
+ECS-026 | CI/CD            | LB-REL     | Congelado |      1645 | .github/workflows/ci.yml
+ECS-027 | Evidencia        | LB-REL     | Congelado |      6774 | evidencias/BL1/checksums_sha256_bl1.txt
+ECS-028 | Evidencia        | LB-REL     | Congelado |     21187 | evidencias/BL1/fase1_seguridad_matrices.json
+ECS-029 | Evidencia        | LB-REL     | Congelado |     11817 | evidencias/BL1/fase2_confiabilidad_resumen.json
+ECS-030 | Evidencia        | LB-REL     | Congelado |     19696 | evidencias/BL1/fase3_cleanroom_certificacion.json
+
+2. MATRIZ RACI DE GCS
+--------------------------------------------------------------------------------
+Actividad                                  | Resp.GCS | Líd.Téc | QA  | Dev | Doc.
+-------------------------------------------+----------+---------+-----+-----+-----
+Identificar ECS y mantener inventario      | A/R      | C       | C   | I   | I
+Crear y congelar Línea Base (BL1/BL2)      | A/R      | C       | R   | I   | I
+Evaluar y aprobar cambio / CCB             | C        | A/R     | C   | C   | I
+Integrar ramas y resolver conflictos       | A/R      | C       | C   | R   | I
+Auditar configuración (PCA / FCA)          | R        | C       | A/R | I   | I
+Liberar versión (tags SemVer / despliegue) | R        | A       | C   | I   | I
+
+3. MATRIZ LÍNEA BASE — CONTROL
+--------------------------------------------------------------------------------
+[LB-REQ] Línea Base de Requisitos y Especificación Formal
+  Artefactos : ESTADO_REQUISITOS.md, ROLES_PERMISOS.md, fase4_especificacion_formal.{json,txt}, fase5_modelo_estados.json
+  Entrada    : Requisitos RF-01..14 / RNF-01..13 definidos, ambigüedades resueltas e invariantes formales sin violaciones en Modelo v2.
+  Aprobación : Comité Técnico (Anthony Chevez + Steven González) bajo revisión del Docente.
+  Verific.   : Revisión técnica cruzada, verificación BFS (48 estados / 528 transiciones / 0 violaciones) y checksums SHA-256.
+  Estado     : Congelada en v2.0.0-BL1 (cambios futuros vía CCB en Fase 8).
+
+[LB-BUILD] Línea Base de Construcción (Código, Migraciones y Pruebas)
+  Artefactos : database/migrations/000..006.sql, backend/, frontend/, mobile/, backend/tests/, frontend/src/**/*.spec.ts, mobile/test/
+  Entrada    : Migraciones 100% idempotentes, backend test al 100% (--test-concurrency=2), Karma ChromeHeadless, ng build, flutter analyze/test/APK y mobile-api.cjs en verde.
+  Aprobación : Responsable GCS (Steven González) + Líder Técnico (Anthony Chevez).
+  Verific.   : GitHub Actions (.github/workflows/ci.yml: jobs backend, web, android) + SHA-256.
+  Estado     : Congelada en v2.0.0-BL1; evolución controlada sobre main hacia v2.1.0-BL2.
+
+[LB-REL] Línea Base de Liberación, Despliegue y Evidencia Forense
+  Artefactos : Tag anotado v2.0.0-BL1, frontend/src/environments/environment.prod.ts, frontend/vercel.json, ci.yml, evidencias/BL1/*.{txt,json,csv}
+  Entrada    : LB-REQ y LB-BUILD aprobadas, evidencias reales sin archivos .log, checksums SHA-256 íntegros y despliegue activo en Render/Neon/Vercel.
+  Aprobación : Presidente CCB (Anthony Chevez) y Responsable GCS (Steven González).
+  Verific.   : Tag anotado firmado en Git, hashes SHA-256 (BL1 + Fases 1–7) y validación de entorno productivo.
+  Estado     : Liberada y etiquetada como v2.0.0-BL1 (commit 7438aab; tag anotado bb5a89c).
+
+4. POLÍTICAS DE CONFIGURACIÓN
+--------------------------------------------------------------------------------
+  Commits   : Conventional Commits: <tipo>(<alcance>): <descripción imperativa> (feat, fix, test, docs, chore, ci, merge). Prohibido incluir Co-Authored-By o firmas automatizadas.
+  SemVer    : SemVer vMAJOR.MINOR.PATCH[-BLn]: v2.0.0-BL1 (Línea Base 1 con rol AUDITOR solo lectura y verificación Fases 1–7) → v2.1.0-BL2 (Línea Base 2 con cambio CCB MFA/2FA y métricas Fase 9).
+  PCA       : Verificación de existencia física, tamaño en bytes y hash SHA-256 de cada ECS en evidencias/BL1/checksums_sha256_*.txt, asegurando cero archivos temporales/.log/.env.
+  FCA       : Ejecución de las 16 suites backend (--test-concurrency=2), Karma ChromeHeadless, ng build, flutter analyze/test/APK y verificador formal BFS v2.
+================================================================================

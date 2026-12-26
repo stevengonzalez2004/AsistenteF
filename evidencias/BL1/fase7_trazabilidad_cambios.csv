@@ -1,0 +1,13 @@
+Cambio_ID,Requisito,Artefacto,Rama,Commit_SHA_Real,Autor,Revision,Prueba_Ejecutada,Version_LineaBase,Estado
+CHG-001,RNF-08,"frontend/src/environments/environment.prod.ts, vercel.json",main,b447e6e,stevengonzalez2004,Verificado despliegue SPA,ng build + rutas SPA,pre-BL1,Integrado
+CHG-002,RF-02,"database/migrations/006_rol_auditor.sql, authMiddleware.js",main,0dc4a1e,Anthony Chevez,Revisión RBAC + OpenAPI,auditor-rbac.test.cjs (5/5),v2.0.0-BL1,Congelado
+CHG-003,RNF-09,"frontend/src/app/pages/auditoria/*, mobile/lib/*",main,34956b8,Manuel Hurtado,Revisión Web/Móvil solo lectura,Karma 63/63 + Flutter 6/6 + APK,v2.0.0-BL1,Congelado
+CHG-004,RNF-13,"evidencias/BL1/*_bl1.txt, checksums_sha256_bl1.txt",main,7438aab,Steven Gonzalez,Auditoría PCA BL1,SHA-256 54/54 verificados,v2.0.0-BL1,Congelado
+CHG-005,RNF-01,"backend/tests/security-negative.test.cjs, fase1_*, fase3_*",main,44972d7,Anthony Chevez,Revisión Seguridad + Cleanroom,SEC-01..12 (12/12) + 240/240 Cleanroom,v2.0.0-BL1,Congelado
+CHG-006,RNF-05,"scripts/fase2_confiabilidad.cjs, fase2_*",main,8486208,Pablo Jara,Revisión Confiabilidad,"REL-01..04 (160 ops, 0 desfase)",v2.0.0-BL1,Congelado
+CHG-007,RNF-10,backend/package.json (--test-concurrency=2),main,670b62b,Anthony Chevez,Prevención OOM WASM CI,npm --prefix backend test (95/95),v2.0.0-BL1,Integrado
+CHG-008,RNF-11,"docs/formal/fase4_especificacion_formal.{json,txt}",main,ee2d191,Steven Gonzalez,Revisión Contratos Formales,Matriz integradora 7 requisitos,v2.0.0-BL1,Congelado
+CHG-009,RF-06,"docs/formal/fase5_modelo_estados.json, formal-invariants.test.cjs",main,d3e0e15,Steven Gonzalez,Verificación BFS v1→v2,48 estados/0 violaciones + FORMAL 6/6,v2.0.0-BL1,Congelado
+CHG-010,RF-08,backend/tests/validacion.test.cjs (BVA montos/divisas),test/gcs-validacion-a,39c850c,Manuel Orellana,Merge a65032e,validacion.test.cjs (5/5),v2.0.1-dev,Fusionado
+CHG-011,RF-01,backend/tests/validacion.test.cjs (BVA fechas/control),test/gcs-validacion-b,43d478b,Steven Gonzalez,Resolución conflicto 95cd68c,validacion.test.cjs (6/6),v2.0.1-dev,Fusionado
+CHG-012,RNF-13,backend/tests/validacion.test.cjs (unificación semántica),main,95cd68c,Steven Gonzalez,Resolución sintáctica/semántica GCS,validacion.test.cjs (6/6) + suite 103/103,v2.0.1-dev,Resuelto

@@ -1,0 +1,166 @@
+{
+  "metadatos": {
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 7 — Trazabilidad de Cambios y Versiones",
+    "fecha_iso": "2026-12-26T22:56:16.806Z",
+    "conteo_por_requisito": {
+      "RNF-08": 1,
+      "RF-02": 1,
+      "RNF-09": 1,
+      "RNF-13": 2,
+      "RNF-01": 1,
+      "RNF-05": 1,
+      "RNF-10": 1,
+      "RNF-11": 1,
+      "RF-06": 1,
+      "RF-08": 1,
+      "RF-01": 1
+    }
+  },
+  "cambios": [
+    {
+      "Cambio_ID": "CHG-001",
+      "Requisito": "RNF-08",
+      "Artefacto": "frontend/src/environments/environment.prod.ts, vercel.json",
+      "Rama": "main",
+      "Commit_SHA_Real": "b447e6e",
+      "Autor": "stevengonzalez2004",
+      "Revision": "Verificado despliegue SPA",
+      "Prueba_Ejecutada": "ng build + rutas SPA",
+      "Version_LineaBase": "pre-BL1",
+      "Estado": "Integrado"
+    },
+    {
+      "Cambio_ID": "CHG-002",
+      "Requisito": "RF-02",
+      "Artefacto": "database/migrations/006_rol_auditor.sql, authMiddleware.js",
+      "Rama": "main",
+      "Commit_SHA_Real": "0dc4a1e",
+      "Autor": "Anthony Chevez",
+      "Revision": "Revisión RBAC + OpenAPI",
+      "Prueba_Ejecutada": "auditor-rbac.test.cjs (5/5)",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Congelado"
+    },
+    {
+      "Cambio_ID": "CHG-003",
+      "Requisito": "RNF-09",
+      "Artefacto": "frontend/src/app/pages/auditoria/*, mobile/lib/*",
+      "Rama": "main",
+      "Commit_SHA_Real": "34956b8",
+      "Autor": "Manuel Hurtado",
+      "Revision": "Revisión Web/Móvil solo lectura",
+      "Prueba_Ejecutada": "Karma 63/63 + Flutter 6/6 + APK",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Congelado"
+    },
+    {
+      "Cambio_ID": "CHG-004",
+      "Requisito": "RNF-13",
+      "Artefacto": "evidencias/BL1/*_bl1.txt, checksums_sha256_bl1.txt",
+      "Rama": "main",
+      "Commit_SHA_Real": "7438aab",
+      "Autor": "Steven Gonzalez",
+      "Revision": "Auditoría PCA BL1",
+      "Prueba_Ejecutada": "SHA-256 54/54 verificados",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Congelado"
+    },
+    {
+      "Cambio_ID": "CHG-005",
+      "Requisito": "RNF-01",
+      "Artefacto": "backend/tests/security-negative.test.cjs, fase1_*, fase3_*",
+      "Rama": "main",
+      "Commit_SHA_Real": "44972d7",
+      "Autor": "Anthony Chevez",
+      "Revision": "Revisión Seguridad + Cleanroom",
+      "Prueba_Ejecutada": "SEC-01..12 (12/12) + 240/240 Cleanroom",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Congelado"
+    },
+    {
+      "Cambio_ID": "CHG-006",
+      "Requisito": "RNF-05",
+      "Artefacto": "scripts/fase2_confiabilidad.cjs, fase2_*",
+      "Rama": "main",
+      "Commit_SHA_Real": "8486208",
+      "Autor": "Pablo Jara",
+      "Revision": "Revisión Confiabilidad",
+      "Prueba_Ejecutada": "REL-01..04 (160 ops, 0 desfase)",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Congelado"
+    },
+    {
+      "Cambio_ID": "CHG-007",
+      "Requisito": "RNF-10",
+      "Artefacto": "backend/package.json (--test-concurrency=2)",
+      "Rama": "main",
+      "Commit_SHA_Real": "670b62b",
+      "Autor": "Anthony Chevez",
+      "Revision": "Prevención OOM WASM CI",
+      "Prueba_Ejecutada": "npm --prefix backend test (95/95)",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Integrado"
+    },
+    {
+      "Cambio_ID": "CHG-008",
+      "Requisito": "RNF-11",
+      "Artefacto": "docs/formal/fase4_especificacion_formal.{json,txt}",
+      "Rama": "main",
+      "Commit_SHA_Real": "ee2d191",
+      "Autor": "Steven Gonzalez",
+      "Revision": "Revisión Contratos Formales",
+      "Prueba_Ejecutada": "Matriz integradora 7 requisitos",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Congelado"
+    },
+    {
+      "Cambio_ID": "CHG-009",
+      "Requisito": "RF-06",
+      "Artefacto": "docs/formal/fase5_modelo_estados.json, formal-invariants.test.cjs",
+      "Rama": "main",
+      "Commit_SHA_Real": "d3e0e15",
+      "Autor": "Steven Gonzalez",
+      "Revision": "Verificación BFS v1→v2",
+      "Prueba_Ejecutada": "48 estados/0 violaciones + FORMAL 6/6",
+      "Version_LineaBase": "v2.0.0-BL1",
+      "Estado": "Congelado"
+    },
+    {
+      "Cambio_ID": "CHG-010",
+      "Requisito": "RF-08",
+      "Artefacto": "backend/tests/validacion.test.cjs (BVA montos/divisas)",
+      "Rama": "test/gcs-validacion-a",
+      "Commit_SHA_Real": "39c850c",
+      "Autor": "Manuel Orellana",
+      "Revision": "Merge a65032e",
+      "Prueba_Ejecutada": "validacion.test.cjs (5/5)",
+      "Version_LineaBase": "v2.0.1-dev",
+      "Estado": "Fusionado"
+    },
+    {
+      "Cambio_ID": "CHG-011",
+      "Requisito": "RF-01",
+      "Artefacto": "backend/tests/validacion.test.cjs (BVA fechas/control)",
+      "Rama": "test/gcs-validacion-b",
+      "Commit_SHA_Real": "43d478b",
+      "Autor": "Steven Gonzalez",
+      "Revision": "Resolución conflicto 95cd68c",
+      "Prueba_Ejecutada": "validacion.test.cjs (6/6)",
+      "Version_LineaBase": "v2.0.1-dev",
+      "Estado": "Fusionado"
+    },
+    {
+      "Cambio_ID": "CHG-012",
+      "Requisito": "RNF-13",
+      "Artefacto": "backend/tests/validacion.test.cjs (unificación semántica)",
+      "Rama": "main",
+      "Commit_SHA_Real": "95cd68c",
+      "Autor": "Steven Gonzalez",
+      "Revision": "Resolución sintáctica/semántica GCS",
+      "Prueba_Ejecutada": "validacion.test.cjs (6/6) + suite 103/103",
+      "Version_LineaBase": "v2.0.1-dev",
+      "Estado": "Resuelto"
+    }
+  ]
+}

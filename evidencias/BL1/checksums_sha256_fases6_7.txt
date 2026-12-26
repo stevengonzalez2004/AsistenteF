@@ -1,0 +1,15 @@
+SHA-256 CHECKSUMS — PASO 4: FASES 6 Y 7 (GCS, RAMAS Y CONFLICTO RESUELTO)
+Generado: 2026-12-26T22:56:16.806Z
+Algoritmo: SHA-256 (crypto.createHash('sha256'), Node.js v25.9.0)
+
+SHA256                                                           | BYTES      | RUTA
+-------------------------------------------------------------------------------------------------------------------
+707582b5f03bad5768ad462db5bc1cbd85bcb18acb0db40aba3a35f560d40b16 |      18936 | docs/proyecto-final/fase6_plan_gcs.json
+2909e74535250860ca59f14c1814a56ace865e67607cff59ce0b5f5c6349bc94 |       7764 | docs/proyecto-final/fase6_plan_gcs.txt
+a69b79cba23de0fc78604f02dc926df5dc8e9fe3c5f5026c7c4eada68e5b2689 |       5163 | backend/tests/validacion.test.cjs
+a959f36880dbb06cee84b7add720c9fa5c5db4273bf7cda2dcf9c8d173acb29e |       5680 | evidencias/BL1/fase7_conflicto_real.txt
+0fa25b7c2ad0b19099c37089c4eedc3db91c23efba4615d3c8c7db35bc0a21d1 |       2872 | evidencias/BL1/fase7_historial_git.txt
+6d9191045b5e4c4aa91407b45c218089ede3c527255b6d298e47e57ecb591cef |       2273 | evidencias/BL1/fase7_trazabilidad_cambios.csv
+3acbb84a193f75878d5db2ecd605ecf4b1d7d7b0b8608d60d004864b5a42e296 |       5450 | evidencias/BL1/fase7_trazabilidad_cambios.json
+
+Total artefactos verificados: 7/7 (faltantes: 0)

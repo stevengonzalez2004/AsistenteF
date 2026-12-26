@@ -1,0 +1,101 @@
+================================================================================
+FASE 7 — EVIDENCIA REAL DE CONFLICTO DE FUSIÓN GIT Y RESOLUCIÓN TÉCNICA
+Capturado ISO: 2026-12-26T22:51:40.227Z
+Archivo      : backend/tests/validacion.test.cjs
+Rama base    : main (merge previo de test/gcs-validacion-a por Manuel Orellana)
+Rama conflicto: test/gcs-validacion-b (Steven Gonzalez)
+================================================================================
+
+1) SALIDA REAL DE: git merge --no-ff test/gcs-validacion-b
+   ExitCode: 1
+Auto-merging backend/tests/validacion.test.cjs
+CONFLICT (content): Merge conflict in backend/tests/validacion.test.cjs
+Automatic merge failed; fix conflicts and then commit the result.
+
+
+2) SALIDA REAL DE: git status (DURANTE EL CONFLICTO)
+On branch main
+Your branch is ahead of 'origin/main' by 2 commits.
+  (use "git push" to publish your local commits)
+
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+	both modified:   backend/tests/validacion.test.cjs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+
+3) SALIDA REAL DE: git diff (MARCADORES <<<<<<< / ======= / >>>>>>>)
+diff --cc backend/tests/validacion.test.cjs
+index a5e196e,6dd6316..0000000
+--- a/backend/tests/validacion.test.cjs
++++ b/backend/tests/validacion.test.cjs
+@@@ -13,8 -13,7 +13,12 @@@ const db=require('../src/config/db')
+  const {initialize}=require('../scripts/init-local');
+  const v=require('../src/utils/validation');
+  const finance=require('../src/finance/service');
+++<<<<<<< HEAD
+ +const currency=require('../src/finance/currency');
+ +const PERFIL_VALIDACION_GCS = { modulo: 'montos-y-divisas', limiteSuperior: '999999999.99' };
+++=======
++ const PERFIL_VALIDACION_GCS = { modulo: 'fechas-y-sanitizacion', fechaMinima: '1900-01-01' };
+++>>>>>>> test/gcs-validacion-b
+  let server,url;
+  async function post(route,body){const r=await fetch(url+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,data:await r.json()};}
+  before(async()=>{await initialize();server=require('../src/app').listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));url=`http://127.0.0.1:${server.address().port}/api`;});
+@@@ -51,11 -50,11 +55,21 @@@ test('nombres solo texto e importes sol
+   await assert.rejects(finance.createDebt(u.id,{nombre:'Préstamo',contraparte:'<b>X</b>',tipo:'PAGAR',monto:'5'}),{status:400});
+  });
+  
+++<<<<<<< HEAD
+ +test('RF-08 · bordes BVA de montos exactos ($0.01 y $999,999,999.99) y divisas ISO',()=>{
+ + assert.equal(PERFIL_VALIDACION_GCS.limiteSuperior,'999999999.99');
+ + assert.equal(v.money('0.01'),'0.01');
+ + assert.equal(v.money(PERFIL_VALIDACION_GCS.limiteSuperior),'999999999.99');
+ + for(const invalido of ['0','0.00','1000000000.00','10.999','-0.01'])assert.throws(()=>v.money(invalido),/monto/i,invalido);
+ + for(const iso of ['USD','EUR','COP','MXN','PEN','ARS','CLP'])assert.equal(currency.validate(iso),iso);
+ + for(const noIso of ['BTC','GBP','usd',''])assert.throws(()=>currency.validate(noIso),{code:'MONEDA_INVALIDA'},noIso);
+++=======
++ test('RF-01 · bordes BVA de fecha de nacimiento (1900-01-01, bisiestos) y caracteres de control',()=>{
++  assert.equal(PERFIL_VALIDACION_GCS.fechaMinima,'1900-01-01');
++  assert.equal(v.birthDate(PERFIL_VALIDACION_GCS.fechaMinima),'1900-01-01');
++  assert.equal(v.birthDate('2024-02-29'),'2024-02-29');
++  assert.equal(v.birthDate(''),null);
++  for(const invalida of ['1899-12-31','2023-02-29','2099-01-01','26/12/2000'])assert.throws(()=>v.birthDate(invalida),/fecha de nacimiento/i,invalida);
++  for(const ctrl of ['Juan\u0000Pérez','Ana\u0007','   '])assert.throws(()=>v.text(ctrl,'Nombre',100,true),/Nombre/i);
+++>>>>>>> test/gcs-validacion-b
+  });
+
+4) ANÁLISIS TÉCNICO DEL CONFLICTO (SINTÁCTICO Y SEMÁNTICO)
+   - Dimensión sintáctica: ambas ramas insertaron la constante `PERFIL_VALIDACION_GCS`
+     en la cabecera y añadieron un bloque `test(...)` al cierre de `validacion.test.cjs`.
+   - Dimensión semántica : `test/gcs-validacion-a` (Manuel Orellana) definió el objeto
+     con `{ modulo: "montos-y-divisas", limiteSuperior: "999999999.99" }` (RF-08),
+     mientras que `test/gcs-validacion-b` (Steven Gonzalez) redefinió el mismo
+     identificador con `{ modulo: "fechas-y-sanitizacion", fechaMinima: "1900-01-01" }` (RF-01).
+   - Criterio de resolución: conservar `require("../src/finance/currency")`, unificar
+     `PERFIL_VALIDACION_GCS` mediante `Object.freeze({ modulos: [...], limiteSuperior, fechaMinima })`
+     y mantener intactos ambos bloques `test(...)` sin duplicación ni pérdida de cobertura.
+
+5) VERIFICACIÓN REAL TRAS RESOLUCIÓN (node --test backend/tests/validacion.test.cjs)
+   ExitCode: 0
+✔ política de contraseña: longitud, mayúscula, minúscula, número, especial, sin espacios (10952.2884ms)
+✔ la contraseña no puede ser ni contener el nombre, el usuario del correo o el correo (0.7397ms)
+2026-12-26T22:56:16.458Z Registro publico exitoso: [correo] 
+✔ registro HTTP aplica la política y explica el motivo (274.8784ms)
+✔ nombres solo texto e importes solo números en los módulos financieros (12.3883ms)
+✔ RF-08 · bordes BVA de montos exactos ($0.01 y $999,999,999.99) y divisas ISO (1.6869ms)
+✔ RF-01 · bordes BVA de fecha de nacimiento (1900-01-01, bisiestos) y caracteres de control (87.5453ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11768.0004
+
+================================================================================

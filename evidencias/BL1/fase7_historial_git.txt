@@ -1,0 +1,52 @@
+================================================================================
+FASE 7 — GRAFO REAL DE RAMAS Y DETALLE DE MERGE COMMITS
+Generado ISO: 2026-12-26T22:56:16.806Z
+================================================================================
+
+1) git log --graph --oneline --decorate --all -n 20
+*   95cd68c (HEAD -> main) merge(gcs): resolver conflicto en validacion.test.cjs unificando bordes BVA de montos, divisas y fechas
+|\  
+| * 43d478b (test/gcs-validacion-b) test(validacion): agregar bordes BVA de fecha de nacimiento y bloqueo de caracteres de control (RF-01)
+* |   a65032e merge(gcs): integrar pruebas BVA de montos y divisas desde test/gcs-validacion-a
+|\ \  
+| |/  
+|/|   
+| * 39c850c (test/gcs-validacion-a) test(validacion): verificar bordes BVA de montos exactos y catalogo de divisas ISO (RF-08)
+|/  
+* d3e0e15 (origin/main) test(formal): verificar modelo de estados, contraejemplo e incidente contradictorio en backend (Fase 5)
+* ee2d191 docs(formal): definir especificacion formal, contratos e invariantes del nucleo critico (Fase 4)
+* 670b62b ci(backend): limitar concurrencia de pruebas PGlite para evitar OOM
+* 8486208 test(confiabilidad): medir MTTF, MTTR, MTBF y disponibilidad con perfil operacional real (Fase 2)
+* 44972d7 test(seguridad,cleanroom): ejecutar pruebas negativas de seguridad y certificacion estadistica Cleanroom (Fases 1 y 3)
+* 7438aab (tag: v2.0.0-BL1) chore(bl1): registrar evidencias reales y checksums SHA-256 de Linea Base 1
+* 34956b8 feat(web,mobile): soportar rol AUDITOR solo lectura, refresh token y API configurable en Angular y Flutter
+* 0dc4a1e feat(backend): habilitar rol AUDITOR solo lectura con migracion 006 y pruebas RBAC
+* b447e6e chore(frontend): conectar API de Render y rutas SPA
+*   ba132b0 merge: integrar README inicial del repositorio
+|\  
+| * 3b0bd55 Initial commit
+* 4183548 chore: carga inicial asistente-financiero-v2
+
+2) DETALLE DE LOS 2 MERGE COMMITS DE INTEGRACIÓN (git show --stat)
+commit 95cd68cb4ca0e3844acb0adb193e3abedf8285f6
+Merge: a65032e 43d478b
+Author: Steven Gonzalez <steven.gonzalez.sebastian@gmail.com>
+Date:   Sat Dec 26 17:55:25 2026 -0500
+
+    merge(gcs): resolver conflicto en validacion.test.cjs unificando bordes BVA de montos, divisas y fechas
+
+ backend/tests/validacion.test.cjs | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+================================================================================
+
+commit a65032e80b8e5d2444a2b608367eb769bd893316
+Merge: d3e0e15 39c850c
+Author: Steven Gonzalez <steven.gonzalez.sebastian@gmail.com>
+Date:   Sat Dec 26 17:50:54 2026 -0500
+
+    merge(gcs): integrar pruebas BVA de montos y divisas desde test/gcs-validacion-a
+
+ backend/tests/validacion.test.cjs | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+================================================================================

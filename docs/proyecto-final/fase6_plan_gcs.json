@@ -1,0 +1,477 @@
+{
+  "metadatos": {
+    "proyecto": "Sistema de Misión Crítica: Asistente Financiero v2",
+    "institucion": "Universidad Técnica de Machala (UTMACH) — Ingeniería de Software II",
+    "docente": "Ing. Jimmy Molina Ríos, Ph.D.",
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 6 — Plan de Gestión de Configuración del Software (GCS)",
+    "responsable": "Steven Sebastián González Gualotuña",
+    "correo": "sgonzalez7@utmachala.edu.ec",
+    "fecha_iso": "2026-12-26T22:56:16.806Z",
+    "repositorio_remoto": "https://github.com/stevengonzalez2004/AsistenteF.git"
+  },
+  "equipo_y_roles_gcs": [
+    {
+      "nombre": "Steven Sebastián González Gualotuña",
+      "correo": "sgonzalez7@utmachala.edu.ec",
+      "rol_gcs": "Responsable de GCS y Líder de Repositorio/Fases 4–7",
+      "git_user": "Steven Gonzalez <steven.gonzalez.sebastian@gmail.com>"
+    },
+    {
+      "nombre": "Anthony Jolaus Chevez Romero",
+      "correo": "achevez2@utmachala.edu.ec",
+      "rol_gcs": "Presidente CCB / Seguridad (Fase 1) y Cleanroom (Fase 3)",
+      "git_user": "Anthony Chevez <jolauschevez0@gmail.com>"
+    },
+    {
+      "nombre": "Pablo Fernando Jara Vinueza",
+      "correo": "pjara9@utmachala.edu.ec",
+      "rol_gcs": "QA de Confiabilidad y Métricas Operacionales (Fases 2 y 9)",
+      "git_user": "Pablo Jara <pablojarav4@gmail.com>"
+    },
+    {
+      "nombre": "Manuel Felicisimo Hurtado Orellana",
+      "correo": "mhurtado6@utmachala.edu.ec",
+      "rol_gcs": "Líder Web/Mobile, Matriz Maestra (Fase 10) e Informe Final",
+      "git_user": "Manuel Orellana <143772707+maelkunn@users.noreply.github.com>"
+    },
+    {
+      "nombre": "Ing. Jimmy Molina Ríos, Ph.D.",
+      "correo": "Docente Cátedra UTMACH",
+      "rol_gcs": "Stakeholder / Autoridad Académica Evaluadora",
+      "git_user": "N/A"
+    }
+  ],
+  "inventario_ecs": [
+    {
+      "id": "ECS-001",
+      "ruta": "docs/ESTADO_REQUISITOS.md",
+      "tipo": "Requisitos",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Manuel Felicisimo Hurtado Orellana",
+      "linea_base": "LB-REQ",
+      "bytes": 6157,
+      "sha256": "4f3f47df7950f1961f8d13b36d88e07bf39094a05e94c27ea9ffc6ec59f7be16"
+    },
+    {
+      "id": "ECS-002",
+      "ruta": "docs/ROLES_PERMISOS.md",
+      "tipo": "Requisitos",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-REQ",
+      "bytes": 962,
+      "sha256": "18f6736df73e3e15b6b3bc88ae34e638db6f604354255179e975499939a5ab6c"
+    },
+    {
+      "id": "ECS-003",
+      "ruta": "docs/formal/fase4_especificacion_formal.json",
+      "tipo": "Modelo Formal",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-REQ",
+      "bytes": 21666,
+      "sha256": "52737ccd961f57d08c9f4e79d1c65d72c029ed620af1dc5169b8dcae4738b8f9"
+    },
+    {
+      "id": "ECS-004",
+      "ruta": "docs/formal/fase4_especificacion_formal.txt",
+      "tipo": "Modelo Formal",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-REQ",
+      "bytes": 10313,
+      "sha256": "b7993c1fcde43717e7a24a6cc3bf09a07d0becbaf591de2d842cc5b1411768e8"
+    },
+    {
+      "id": "ECS-005",
+      "ruta": "docs/formal/fase5_modelo_estados.json",
+      "tipo": "Modelo Formal",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-REQ",
+      "bytes": 8960,
+      "sha256": "8220d24b5d5a575d3f986d3d92e22974fd76037eabf119d58d3e0258c45bf530"
+    },
+    {
+      "id": "ECS-006",
+      "ruta": "database/migrations/000_core.sql",
+      "tipo": "Migración BD",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-BUILD",
+      "bytes": 7143,
+      "sha256": "b02a30e3acd9bcdfa33838ecc5af036bc55592540eb679e5d27f6ae0e2af6cca"
+    },
+    {
+      "id": "ECS-007",
+      "ruta": "database/migrations/003_multicurrency.sql",
+      "tipo": "Migración BD",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-BUILD",
+      "bytes": 10181,
+      "sha256": "d98a02ba998372a12f1307b02a1aed3a470459b563648b15c9ed18abf5ee7692"
+    },
+    {
+      "id": "ECS-008",
+      "ruta": "database/migrations/005_spaces.sql",
+      "tipo": "Migración BD",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-BUILD",
+      "bytes": 3337,
+      "sha256": "c2523f9aabd18f27cc4fe60097c6679fc5b46b58d1f36a4a30caff929f9ada7e"
+    },
+    {
+      "id": "ECS-009",
+      "ruta": "database/migrations/006_rol_auditor.sql",
+      "tipo": "Migración BD",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-BUILD",
+      "bytes": 571,
+      "sha256": "48d67ac82ce5c9ae419ea8ac4199a468da735db0c2aed75a77d617540f683e37"
+    },
+    {
+      "id": "ECS-010",
+      "ruta": "backend/src/middlewares/authMiddleware.js",
+      "tipo": "Código Backend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-BUILD",
+      "bytes": 1862,
+      "sha256": "58f41296730165c2c79438f58329f99ad12819dad84cdb4ddf6d69463808dee6"
+    },
+    {
+      "id": "ECS-011",
+      "ruta": "backend/src/middlewares/operation.js",
+      "tipo": "Código Backend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-BUILD",
+      "bytes": 1812,
+      "sha256": "1a75f5fcc5b0696d113a6b4c10b2135b22cd4694dbe85415bf9e9781d13b7f65"
+    },
+    {
+      "id": "ECS-012",
+      "ruta": "backend/src/finance/multicurrency.js",
+      "tipo": "Código Backend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Pablo Fernando Jara Vinueza",
+      "linea_base": "LB-BUILD",
+      "bytes": 8519,
+      "sha256": "40fe2bb46229791fdfba99182af6e9d63606abe7345740e8de9b37978d87e1b5"
+    },
+    {
+      "id": "ECS-013",
+      "ruta": "backend/src/controllers/adminController.js",
+      "tipo": "Código Backend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-BUILD",
+      "bytes": 7755,
+      "sha256": "2fd8d8d2ae6e063fd33d63fba78ac4b4fa3472263ae3f456c97b91bb82426b0d"
+    },
+    {
+      "id": "ECS-014",
+      "ruta": "backend/src/controllers/usuariosController.js",
+      "tipo": "Código Backend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-BUILD",
+      "bytes": 24292,
+      "sha256": "62a127fd4e8518da8f4eeb8e39eb89a72bb1d247f62f0b06bce73ed73901d437"
+    },
+    {
+      "id": "ECS-015",
+      "ruta": "backend/src/openapi.js",
+      "tipo": "Código Backend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-BUILD",
+      "bytes": 5837,
+      "sha256": "ee7b161d270a7ee3b8d4378b34e552dda6f63e0ba977c1ea225dca24848d3bf2"
+    },
+    {
+      "id": "ECS-016",
+      "ruta": "frontend/src/app/core/auth.service.ts",
+      "tipo": "Código Frontend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Manuel Felicisimo Hurtado Orellana",
+      "linea_base": "LB-BUILD",
+      "bytes": 5728,
+      "sha256": "b929bed4d7667287387113b1125bb2486db437acceab50e921285d477e90f142"
+    },
+    {
+      "id": "ECS-017",
+      "ruta": "frontend/src/app/core/auditor.guard.ts",
+      "tipo": "Código Frontend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Manuel Felicisimo Hurtado Orellana",
+      "linea_base": "LB-BUILD",
+      "bytes": 541,
+      "sha256": "772cdbc7d69fd79ca0759910b953db103047c157a1b124d140f3632a1b267cb9"
+    },
+    {
+      "id": "ECS-018",
+      "ruta": "frontend/src/app/pages/auditoria/auditoria.ts",
+      "tipo": "Código Frontend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Manuel Felicisimo Hurtado Orellana",
+      "linea_base": "LB-BUILD",
+      "bytes": 3373,
+      "sha256": "d0b982b2061ea90941d0257dcd9201610d3388ee6bb59296d02a152be30d880e"
+    },
+    {
+      "id": "ECS-019",
+      "ruta": "frontend/src/environments/environment.prod.ts",
+      "tipo": "Código Frontend",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-REL",
+      "bytes": 99,
+      "sha256": "1a3bfb56734859015e97684a420ac72b1c02d855cc4263418f1d6f4dbffd3e8b"
+    },
+    {
+      "id": "ECS-020",
+      "ruta": "mobile/lib/api.dart",
+      "tipo": "Código Mobile",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Manuel Felicisimo Hurtado Orellana",
+      "linea_base": "LB-BUILD",
+      "bytes": 6662,
+      "sha256": "91d87a415736730f3dfa73362712eadb54ee57de22f490a05135bd5bb0959dd1"
+    },
+    {
+      "id": "ECS-021",
+      "ruta": "mobile/lib/features/home.dart",
+      "tipo": "Código Mobile",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Manuel Felicisimo Hurtado Orellana",
+      "linea_base": "LB-BUILD",
+      "bytes": 21565,
+      "sha256": "bd9763d28e3550eb87b3a7d4f3af76839a376892f8afd6dded385d9df94ed15e"
+    },
+    {
+      "id": "ECS-022",
+      "ruta": "backend/tests/auditor-rbac.test.cjs",
+      "tipo": "Suite de Pruebas",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-BUILD",
+      "bytes": 8920,
+      "sha256": "5d535cfe43c41b97cfe67c72ae9a44a2348cc22438534b6d89976b13813bf688"
+    },
+    {
+      "id": "ECS-023",
+      "ruta": "backend/tests/security-negative.test.cjs",
+      "tipo": "Suite de Pruebas",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-BUILD",
+      "bytes": 20369,
+      "sha256": "c61b7f4a19b839cb77a50ca5a2b126e3a43bbc020535a7c53e9acfc091669aef"
+    },
+    {
+      "id": "ECS-024",
+      "ruta": "backend/tests/formal-invariants.test.cjs",
+      "tipo": "Suite de Pruebas",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-BUILD",
+      "bytes": 11115,
+      "sha256": "ae9d3895b7db5166a22ac99f604eba49f9801ab13161b0d10c9916a42a229f17"
+    },
+    {
+      "id": "ECS-025",
+      "ruta": "backend/tests/validacion.test.cjs",
+      "tipo": "Suite de Pruebas",
+      "version": "v2.0.1-dev",
+      "estado": "En control",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-BUILD",
+      "bytes": 5163,
+      "sha256": "a69b79cba23de0fc78604f02dc926df5dc8e9fe3c5f5026c7c4eada68e5b2689"
+    },
+    {
+      "id": "ECS-026",
+      "ruta": ".github/workflows/ci.yml",
+      "tipo": "CI/CD",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-REL",
+      "bytes": 1645,
+      "sha256": "4c15f5d91c8cb6eda3b403462b63a33c77e834abe49aef396a3b3ffa33414c36"
+    },
+    {
+      "id": "ECS-027",
+      "ruta": "evidencias/BL1/checksums_sha256_bl1.txt",
+      "tipo": "Evidencia",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Steven Sebastián González Gualotuña",
+      "linea_base": "LB-REL",
+      "bytes": 6774,
+      "sha256": "e7cb5b45fd8902d3a80d07966f57e534263d2d6daf2ad4586df5f7bf71efd949"
+    },
+    {
+      "id": "ECS-028",
+      "ruta": "evidencias/BL1/fase1_seguridad_matrices.json",
+      "tipo": "Evidencia",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-REL",
+      "bytes": 21187,
+      "sha256": "886af6f010b0aa0ff047ab75a93f416eb1e48e86f81cc7f84d03ef03f5be2a1c"
+    },
+    {
+      "id": "ECS-029",
+      "ruta": "evidencias/BL1/fase2_confiabilidad_resumen.json",
+      "tipo": "Evidencia",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Pablo Fernando Jara Vinueza",
+      "linea_base": "LB-REL",
+      "bytes": 11817,
+      "sha256": "0c2bcb92dfd29cd989eacaf8003dc3cef9b719c3ab8db518f2c9c5f3f00aa38d"
+    },
+    {
+      "id": "ECS-030",
+      "ruta": "evidencias/BL1/fase3_cleanroom_certificacion.json",
+      "tipo": "Evidencia",
+      "version": "v2.0.0-BL1",
+      "estado": "Congelado",
+      "propietario": "Anthony Jolaus Chevez Romero",
+      "linea_base": "LB-REL",
+      "bytes": 19696,
+      "sha256": "f43915f4850963b59a6d2c82b40c39358e90a85e200b339b362d5eabe20ee8e3"
+    }
+  ],
+  "matriz_raci_gcs": [
+    {
+      "actividad": "Identificar ECS y mantener inventario",
+      "Resp. GCS": "A/R",
+      "Líder Técnico": "C",
+      "QA / Verificación": "C",
+      "Equipo Dev": "I",
+      "Stakeholders/Docente": "I",
+      "mapeo_nominal": "A/R: Steven González | C: Anthony Chevez, Pablo Jara | I: Manuel Hurtado, Ing. Jimmy Molina"
+    },
+    {
+      "actividad": "Crear y congelar Línea Base (BL1/BL2)",
+      "Resp. GCS": "A/R",
+      "Líder Técnico": "C",
+      "QA / Verificación": "R",
+      "Equipo Dev": "I",
+      "Stakeholders/Docente": "I",
+      "mapeo_nominal": "A/R: Steven González | R: Pablo Jara | C: Anthony Chevez | I: Manuel Hurtado, Ing. Jimmy Molina"
+    },
+    {
+      "actividad": "Evaluar y aprobar cambio / CCB",
+      "Resp. GCS": "C",
+      "Líder Técnico": "A/R",
+      "QA / Verificación": "C",
+      "Equipo Dev": "C",
+      "Stakeholders/Docente": "I",
+      "mapeo_nominal": "A/R: Anthony Chevez | C: Steven González, Pablo Jara, Manuel Hurtado | I: Ing. Jimmy Molina"
+    },
+    {
+      "actividad": "Integrar ramas y resolver conflictos",
+      "Resp. GCS": "A/R",
+      "Líder Técnico": "C",
+      "QA / Verificación": "C",
+      "Equipo Dev": "R",
+      "Stakeholders/Docente": "I",
+      "mapeo_nominal": "A/R: Steven González | R: Manuel Hurtado | C: Anthony Chevez, Pablo Jara | I: Ing. Jimmy Molina"
+    },
+    {
+      "actividad": "Auditar configuración (PCA / FCA)",
+      "Resp. GCS": "R",
+      "Líder Técnico": "C",
+      "QA / Verificación": "A/R",
+      "Equipo Dev": "I",
+      "Stakeholders/Docente": "I",
+      "mapeo_nominal": "A/R: Pablo Jara | R: Steven González | C: Anthony Chevez | I: Manuel Hurtado, Ing. Jimmy Molina"
+    },
+    {
+      "actividad": "Liberar versión (tags SemVer / despliegue)",
+      "Resp. GCS": "R",
+      "Líder Técnico": "A",
+      "QA / Verificación": "C",
+      "Equipo Dev": "I",
+      "Stakeholders/Docente": "I",
+      "mapeo_nominal": "A: Anthony Chevez | R: Steven González | C: Pablo Jara | I: Manuel Hurtado, Ing. Jimmy Molina"
+    }
+  ],
+  "matriz_linea_base_control": [
+    {
+      "linea_base": "LB-REQ",
+      "descripcion": "Línea Base de Requisitos y Especificación Formal",
+      "artefactos": "ESTADO_REQUISITOS.md, ROLES_PERMISOS.md, fase4_especificacion_formal.{json,txt}, fase5_modelo_estados.json",
+      "criterio_entrada": "Requisitos RF-01..14 / RNF-01..13 definidos, ambigüedades resueltas e invariantes formales sin violaciones en Modelo v2.",
+      "autoridad_aprobacion": "Comité Técnico (Anthony Chevez + Steven González) bajo revisión del Docente.",
+      "mecanismo_verificacion": "Revisión técnica cruzada, verificación BFS (48 estados / 528 transiciones / 0 violaciones) y checksums SHA-256.",
+      "estado_actual": "Congelada en v2.0.0-BL1 (cambios futuros vía CCB en Fase 8)."
+    },
+    {
+      "linea_base": "LB-BUILD",
+      "descripcion": "Línea Base de Construcción (Código, Migraciones y Pruebas)",
+      "artefactos": "database/migrations/000..006.sql, backend/, frontend/, mobile/, backend/tests/, frontend/src/**/*.spec.ts, mobile/test/",
+      "criterio_entrada": "Migraciones 100% idempotentes, backend test al 100% (--test-concurrency=2), Karma ChromeHeadless, ng build, flutter analyze/test/APK y mobile-api.cjs en verde.",
+      "autoridad_aprobacion": "Responsable GCS (Steven González) + Líder Técnico (Anthony Chevez).",
+      "mecanismo_verificacion": "GitHub Actions (.github/workflows/ci.yml: jobs backend, web, android) + SHA-256.",
+      "estado_actual": "Congelada en v2.0.0-BL1; evolución controlada sobre main hacia v2.1.0-BL2."
+    },
+    {
+      "linea_base": "LB-REL",
+      "descripcion": "Línea Base de Liberación, Despliegue y Evidencia Forense",
+      "artefactos": "Tag anotado v2.0.0-BL1, frontend/src/environments/environment.prod.ts, frontend/vercel.json, ci.yml, evidencias/BL1/*.{txt,json,csv}",
+      "criterio_entrada": "LB-REQ y LB-BUILD aprobadas, evidencias reales sin archivos .log, checksums SHA-256 íntegros y despliegue activo en Render/Neon/Vercel.",
+      "autoridad_aprobacion": "Presidente CCB (Anthony Chevez) y Responsable GCS (Steven González).",
+      "mecanismo_verificacion": "Tag anotado firmado en Git, hashes SHA-256 (BL1 + Fases 1–7) y validación de entorno productivo.",
+      "estado_actual": "Liberada y etiquetada como v2.0.0-BL1 (commit 7438aab; tag anotado bb5a89c)."
+    }
+  ],
+  "politicas_configuracion": {
+    "nomenclatura_ramas": [
+      "main — Rama protegida de integración y despliegue productivo (Vercel/Render).",
+      "feat/<ambito>-<descripcion> — Nuevas funcionalidades aprobadas (ej. feat/auth-mfa en Fase 8).",
+      "fix/<ambito>-<descripcion> — Corrección de defectos verificados.",
+      "test/<ambito>-<descripcion> — Pruebas automatizadas y flujos de validación (ej. test/gcs-validacion-a).",
+      "docs/<ambito>-<descripcion> — Documentación técnica y artefactos de ingeniería."
+    ],
+    "convencion_commits": "Conventional Commits: <tipo>(<alcance>): <descripción imperativa> (feat, fix, test, docs, chore, ci, merge). Prohibido incluir Co-Authored-By o firmas automatizadas.",
+    "versionado_semantico": "SemVer vMAJOR.MINOR.PATCH[-BLn]: v2.0.0-BL1 (Línea Base 1 con rol AUDITOR solo lectura y verificación Fases 1–7) → v2.1.0-BL2 (Línea Base 2 con cambio CCB MFA/2FA y métricas Fase 9).",
+    "auditoria_configuracion": {
+      "PCA_fisica": "Verificación de existencia física, tamaño en bytes y hash SHA-256 de cada ECS en evidencias/BL1/checksums_sha256_*.txt, asegurando cero archivos temporales/.log/.env.",
+      "FCA_funcional": "Ejecución de las 16 suites backend (--test-concurrency=2), Karma ChromeHeadless, ng build, flutter analyze/test/APK y verificador formal BFS v2."
+    }
+  }
+}
