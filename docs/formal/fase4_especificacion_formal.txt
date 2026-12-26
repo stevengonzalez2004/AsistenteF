@@ -1,0 +1,134 @@
+================================================================================
+FASE 4 — ESPECIFICACIÓN FORMAL DEL NÚCLEO CRÍTICO
+Proyecto   : Sistema de Misión Crítica — Asistente Financiero v2
+Institución: Universidad Técnica de Machala (UTMACH) · Ingeniería de Software II
+Docente    : Ing. Jimmy Molina Ríos, Ph.D.
+Línea Base : v2.0.0-BL1
+Responsable: Steven Sebastián González Gualotuña (sgonzalez7@utmachala.edu.ec)
+Fecha      : 2026-12-26
+================================================================================
+
+1. VARIABLES DE ESTADO Y DOMINIOS MATEMÁTICOS
+--------------------------------------------------------------------------------
+  U                  ⊂ ℕ⁺                            (usuarios.id)
+  activo(u)          ∈ 𝔹 = {true, false}             (deleted_at IS NULL)
+  rol(u)             ∈ R = {USUARIO, AUDITOR, ADMINISTRADOR}
+  token_version(u)   ∈ ℕ = {0, 1, 2, ...}            (contador monótono)
+  admins_activos     = |{u ∈ U | activo(u) ∧ rol(u) = ADMINISTRADOR}| ∈ ℕ≥1
+  C                  ⊂ ℕ⁺                            (cuentas.id)
+  titular(c)         ∈ U                             (cuentas.usuario_id)
+  saldo(c)           ∈ ℤ≥0 ∩ [0, 99999999999]        (centavos enteros exactos)
+  moneda(c)          ∈ D = {USD, COP, MXN, EUR, PEN, ARS, CLP}
+  estado_sol(u, k)   ∈ {INEXISTENTE, EN_PROCESO, COMPLETADA, RECHAZADA}
+  huella(u, k)       ∈ Σ₆₄ ∪ {⊥}                     (SHA-256 hex / JSON canónico)
+  q(d₁, d₂)          ∈ ℚ⁺ ∪ {⊥}                      (tasa BCE/Frankfurter, d₁ ≠ d₂)
+  monto              ∈ ℤ⁺ ∩ [1, 99999999999]         (centavos estrictamente positivos)
+
+2. DISTINCIÓN EXPLÍCITA: PROPIEDAD VS. RESTRICCIÓN
+--------------------------------------------------------------------------------
+  • RESTRICCIÓN : Límite de dominio o estructura sobre valores/entradas/permisos.
+    - Ej. R1: ∀m: 1 ≤ monto(m) ≤ 99999999999 ∧ monto(m) ∈ ℤ⁺ (CHECK en SQL).
+    - Ej. R2: ∀u ∈ U: rol(u) ∈ {USUARIO, AUDITOR, ADMINISTRADOR} (migración 006).
+
+  • PROPIEDAD   : Relación que DEBE permanecer verdadera a lo largo de la ejecución
+                  (invariante inductivo, safety o liveness).
+    - Ej. P1 (Invariante): moneda(c₁) = moneda(c₂) → saldo'(c₁)+saldo'(c₂) = saldo(c₁)+saldo(c₂).
+    - Ej. P2 (Safety)    : estado_sol(u,k) = COMPLETADA → tx_count(u,k)=1 ∧ (h'≠huella → 409).
+    - Ej. P3 (Safety)    : jwt.version < token_version(u) → HTTP 401 (no-resurrección).
+    - Ej. P4 (Invariante): admins_activos ≥ 1 (anti-deadlock de gobernanza).
+
+3. CONTRATOS FORMALES DE LAS 4 OPERACIONES CRÍTICAS
+--------------------------------------------------------------------------------
+[OP-F01] RegistrarMovimiento(u, jwt, k, tipo, c_orig, c_dest, monto, desc)
+  Ref. código : backend/src/services/ledgerService.js, authMiddleware.js, operation.js
+  PRE         : activo(u) ∧ jwt.version = token_version(u) ∧ rol(u) ≠ AUDITOR
+                ∧ tipo ∈ {INGRESO, GASTO, TRANSFERENCIA} ∧ monto ∈ [1, 99999999999]
+                ∧ titular(c_orig) = u
+                ∧ (tipo = TRANSFERENCIA → c_dest ≠ ⊥ ∧ c_dest ≠ c_orig ∧ titular(c_dest) = u)
+  GUARDAS     : G1 jwt HS256 válido ∧ now < iat+1800 ∧ jwt.version = token_version(u)  [→401]
+                G2 rol(u) ≠ AUDITOR                                                    [→403]
+                G3 monto ∈ ℤ⁺ ∩ [1, 99999999999] ∧ desc sanitizada                     [→400]
+                G4 titular(c_orig) = u ∧ activo(c_orig)                                [→404]
+                G5 (tipo ∈ {GASTO, TRANSFERENCIA}) → saldo(c_orig) ≥ monto             [→409]
+                G6 k ≠ ⊥ ∧ estado_sol(u,k)=COMPLETADA → (h=huella → replay; h≠huella → 409)
+  POST        : (tipo = INGRESO → saldo'(c_orig) = saldo(c_orig) + monto)
+                ∧ (tipo = GASTO → saldo'(c_orig) = saldo(c_orig) - monto)
+                ∧ (tipo = TRANSFERENCIA → saldo'(c_orig)=saldo(c_orig)-monto ∧ saldo'(c_dest)=saldo(c_dest)+monto)
+                ∧ ∃m ∈ movimientos': m.monto = monto ∧ m.usuario_id = u
+                ∧ ∃a ∈ auditoria': a.accion = 'MOVIMIENTO_CREADO' ∧ a.entidad_id = m.id
+  INVARIANTE  : ∀c ∈ C: saldo'(c) ≥ 0  ∧  k ≠ ⊥ → tx_count'(u,k) ≤ 1
+
+[OP-F02] TransferirMultidivisaIdempotente(u, k, c_orig, c_dest, monto, confirmar, tasa_vista)
+  Ref. código : backend/src/finance/multicurrency.js, service.js, 003_multicurrency.sql
+  PRE         : activo(u) ∧ rol(u) ≠ AUDITOR ∧ c_orig ≠ c_dest
+                ∧ titular(c_orig) = u ∧ titular(c_dest) = u ∧ monto ∈ [1, 99999999999]
+                ∧ k ∈ [A-Za-z0-9_-]{8,80}
+  GUARDAS     : G1 propiedad y vigencia de c_orig, c_dest                              [→404]
+                G2 si prior en fin_transferencias: solicitud=req → replay; sino        [→409]
+                G3 moneda(c_orig)≠moneda(c_dest) → q≠⊥ [409] ∧ confirmar [400] ∧ tasa_vista=q.tasa [409]
+                G4 saldo(c_orig) ≥ monto                                               [→409]
+                G5 excepción pre-commit → ROLLBACK total (0 efectos parciales)
+  POST        : (prior = ⊥ → saldo'(c_orig)=saldo(c_orig)-monto ∧ saldo'(c_dest)=saldo(c_dest)+credito
+                 ∧ tx_count'(u,k)=1 ∧ (cross → m.tasa=q.tasa ∧ m.tasa_fuente≠⊥ ∧ m.tasa_fecha≠⊥))
+                ∧ (prior ≠ ⊥ ∧ prior.solicitud=req → saldo'=saldo ∧ repetido=true)
+  INVARIANTE  : saldo'(c_orig) ≥ 0 ∧ saldo'(c_dest) ≥ 0
+                ∧ (homodivisa → saldo'(c_orig)+saldo'(c_dest)=saldo(c_orig)+saldo(c_dest))
+                ∧ |{r ∈ fin_transferencias | r.usuario_id=u ∧ r.idempotencia=k}| ≤ 1
+
+[OP-F03] CambiarRolUsuario(u_actor, u_target, r_nuevo)
+  Ref. código : backend/src/controllers/usuariosController.js, usuariosModel.js, 006_rol_auditor.sql
+  PRE         : activo(u_actor) ∧ rol(u_actor) = ADMINISTRADOR ∧ activo(u_target)
+                ∧ r_nuevo ∈ {USUARIO, AUDITOR, ADMINISTRADOR} ∧ claves(body) = {'rol'}
+  GUARDAS     : G1 rol(u_actor) = ADMINISTRADOR                                        [→403]
+                G2 únicamente se permite modificar el campo 'rol'                      [→403]
+                G3 r_nuevo ∈ {USUARIO, AUDITOR, ADMINISTRADOR}                         [→400]
+                G4 ¬(rol(u_target)=ADMINISTRADOR ∧ r_nuevo≠ADMINISTRADOR ∧ admins_activos=1) [→409]
+  POST        : rol'(u_target) = r_nuevo ∧ admins_activos' ≥ 1
+                ∧ ∃a ∈ auditoria': a.accion='USUARIO_ACTUALIZADO' ∧ a.detalle.nuevoRol=r_nuevo
+  INVARIANTE  : ∀u: rol'(u) ∈ R ∧ admins_activos' ≥ 1
+
+[OP-F04] RevocarSesionGlobal(u, jwt)
+  Ref. código : backend/src/routes/authRoutes.js, authMiddleware.js, authControllers.js
+  PRE         : activo(u) ∧ jwt HS256 válido ∧ now < jwt.iat+1800 ∧ jwt.version = token_version(u)
+  GUARDAS     : G1 firma HS256 + expiración + coincidencia token_version               [→401]
+                G2 CAS: UPDATE usuarios SET token_version=token_version+1 WHERE id=u AND token_version=jwt.version
+  POST        : token_version'(u) = token_version(u) + 1
+                ∧ ∀tok ∈ TokensPrevios(u): verificar(tok)=401 ∧ refresh(tok)=401
+                ∧ ∃a ∈ auditoria': a.usuario_id=u ∧ a.accion='LOGOUT'
+  INVARIANTE  : token_version'(u) ≥ token_version(u) ∧ ¬∃tok(version < token_version'(u)): aceptado(tok)
+
+4. DETECCIÓN Y ELIMINACIÓN DE AMBIGÜEDADES E INCONSISTENCIAS
+--------------------------------------------------------------------------------
+  [AMB-01 / RF-05] "Un usuario puede transferir si tiene fondos."
+    → Formalizado: saldo(c_orig) ≥ monto ∧ c_orig ≠ c_dest ∧ (cross → confirmar ∧ tasa_vista=q.tasa).
+
+  [AMB-02 / RF-02] "El auditor puede gestionar reportes del sistema."
+    → Formalizado: rol=AUDITOR solo ejecuta GET sobre bitácora y agregados globales sin usuarioId;
+      toda mutación (POST/PUT/PATCH/DELETE) fuera de /auth/* devuelve HTTP 403 AUDITOR_READ_ONLY.
+
+  [AMB-03 / RF-06] "El cliente puede reintentar una operación fallida o sin respuesta."
+    → Formalizado: estado=COMPLETADA ∧ h=huella → replay 200 (repetido=true);
+      estado=COMPLETADA ∧ h≠huella → HTTP 409 IDEMPOTENCIA_CONFLICTO sin mutar saldos.
+
+  [AMB-04 / RF-01] "Cerrar sesión desconecta al usuario del sistema."
+    → Formalizado: incremento atómico token_version'=token_version+1 revoca access y refresh tokens.
+
+  [INC-01 / RF-02, RF-03] Inconsistencia / Contrato imposible detectado y resuelto:
+    Regla A: "Todo administrador puede cambiar el rol de cualquier cuenta activa a USUARIO o AUDITOR."
+    Regla B: "Siempre debe existir al menos un administrador activo (admins_activos ≥ 1)."
+    Conflicto: Si admins_activos=1 y u_target es el único admin, cumplir Regla A implica admins_activos'=0,
+               violando Regla B (contrato insatisfacible / deadlock de gobernanza).
+    Resolución: Guarda G4 en OP-F03 con bloqueo FOR UPDATE y rechazo HTTP 409.
+
+5. MATRIZ INTEGRADORA (1 CASO POR REQUISITO — CUMPLE MÁXIMO 2)
+--------------------------------------------------------------------------------
+  Req    | Operación                          | Invariante principal
+  -------+------------------------------------+-----------------------------------------------
+  RF-01  | RevocarSesionGlobal (OP-F04)       | token_version'(u) ≥ token_version(u), no-resurrección
+  RF-02  | CambiarRolUsuario (OP-F03)         | rol(u) ∈ R ∧ AUDITOR inmutable (403 en escritura)
+  RF-04  | RegistrarMovimiento (OP-F01)       | saldo'(c) ≥ 0 ∧ atomicidad ACID
+  RF-05  | TransferirMultidivisa (OP-F02)     | Conservación homodivisa ∧ unicidad por clave k
+  RF-08  | RegistrarMovimiento (dominio)      | monto ∈ [1, 99999999999] ∧ sanitización XSS
+  RNF-01 | RevocarSesionGlobal (criptografía) | JWT HS256, expiración 1800s y token_version
+  RNF-02 | TransferirMultidivisa (aislamiento)| ∀u₁≠u₂: u₁ nunca lee ni muta carteras de u₂
+================================================================================

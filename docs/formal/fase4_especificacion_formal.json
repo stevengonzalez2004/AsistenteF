@@ -1,0 +1,333 @@
+{
+  "metadatos": {
+    "proyecto": "Sistema de Misión Crítica: Asistente Financiero v2",
+    "institucion": "Universidad Técnica de Machala (UTMACH) — Ingeniería de Software II",
+    "docente": "Ing. Jimmy Molina Ríos, Ph.D.",
+    "linea_base": "v2.0.0-BL1",
+    "fase": "Fase 4 — Especificación Formal del Núcleo Crítico",
+    "responsable": "Steven Sebastián González Gualotuña",
+    "correo": "sgonzalez7@utmachala.edu.ec",
+    "fecha_iso": "2026-12-26T17:20:00-05:00",
+    "notacion": "Lógica de predicados de primer orden, contratos Hoare/Pre-Post y especificación de estado inspirada en Z/B"
+  },
+  "variables_y_dominios": [
+    {
+      "variable": "U",
+      "dominio": "⊂ ℕ⁺",
+      "tipo_dato": "INTEGER PRIMARY KEY (usuarios.id)",
+      "descripcion": "Conjunto finito de identificadores de usuarios registrados en la base de datos."
+    },
+    {
+      "variable": "activo(u)",
+      "dominio": "𝔹 = {true, false}",
+      "tipo_dato": "deleted_at IS NULL",
+      "descripcion": "Indica si la cuenta de usuario u no ha sufrido baja lógica."
+    },
+    {
+      "variable": "rol(u)",
+      "dominio": "R = {USUARIO, AUDITOR, ADMINISTRADOR}",
+      "tipo_dato": "VARCHAR(20) CHECK (usuarios_rol_check, migración 006)",
+      "descripcion": "Rol global asignado al usuario u. AUDITOR es estrictamente de solo lectura."
+    },
+    {
+      "variable": "token_version(u)",
+      "dominio": "ℕ = {0, 1, 2, ...}",
+      "tipo_dato": "INTEGER NOT NULL DEFAULT 0",
+      "descripcion": "Contador monótono no decreciente para invalidación global inmediata de JWT y refresh tokens."
+    },
+    {
+      "variable": "admins_activos",
+      "dominio": "ℕ≥1 = {1, 2, ...}",
+      "tipo_dato": "|{u ∈ U | activo(u) ∧ rol(u) = ADMINISTRADOR}|",
+      "descripcion": "Cardinalidad de administradores activos; nunca puede caer a 0."
+    },
+    {
+      "variable": "C",
+      "dominio": "⊂ ℕ⁺",
+      "tipo_dato": "INTEGER PRIMARY KEY (cuentas.id)",
+      "descripcion": "Conjunto de carteras/cuentas financieras registradas."
+    },
+    {
+      "variable": "titular(c)",
+      "dominio": "U",
+      "tipo_dato": "cuentas.usuario_id REFERENCES usuarios(id)",
+      "descripcion": "Propietario único de la cartera c; garantiza aislamiento anti-IDOR."
+    },
+    {
+      "variable": "saldo(c)",
+      "dominio": "ℤ≥0 ∩ [0, 99999999999] (centavos)",
+      "tipo_dato": "NUMERIC(15,2) CHECK (saldo_actual >= 0)",
+      "descripcion": "Saldo exacto en centavos enteros para evitar error de punto flotante."
+    },
+    {
+      "variable": "moneda(c)",
+      "dominio": "D = {USD, COP, MXN, EUR, PEN, ARS, CLP}",
+      "tipo_dato": "VARCHAR(3) CHECK (cuentas_moneda_check)",
+      "descripcion": "Divisa contable inmutable de la cartera salvo conversión explícita confirmada."
+    },
+    {
+      "variable": "estado_solicitud(u, k)",
+      "dominio": "E_req = {INEXISTENTE, EN_PROCESO, COMPLETADA, RECHAZADA}",
+      "tipo_dato": "solicitudes / fin_transferencias (usuario_id, clave/idempotencia)",
+      "descripcion": "Estado del ciclo de vida de una operación idempotente identificada por (u, k)."
+    },
+    {
+      "variable": "huella(u, k)",
+      "dominio": "Σ₆₄ ∪ {⊥}",
+      "tipo_dato": "SHA-256 hex (64 caracteres) o JSON canónico",
+      "descripcion": "Resumen criptográfico/canónico de [método, URL, payload] asociado a la clave k."
+    },
+    {
+      "variable": "q(d₁, d₂)",
+      "dominio": "ℚ⁺ ∪ {⊥}",
+      "tipo_dato": "NUMERIC(24,12) CHECK (tasa > 0) en tasas_cambio",
+      "descripcion": "Tasa racional positiva de referencia BCE/Frankfurter para conversión d₁ ≠ d₂."
+    },
+    {
+      "variable": "monto",
+      "dominio": "ℤ⁺ ∩ [1, 99999999999] (centavos)",
+      "tipo_dato": "NUMERIC(15,2) CHECK (monto > 0 AND monto <= 999999999.99)",
+      "descripcion": "Importe estrictamente positivo de un movimiento o transferencia en centavos enteros."
+    }
+  ],
+  "propiedad_vs_restriccion": {
+    "definicion_propiedad": "Afirmación formal sobre el comportamiento observable o relación entre estados sucesivos que DEBE cumplirse siempre durante la ejecución (safety, liveness o invariante inductivo).",
+    "definicion_restriccion": "Límite estructural o de dominio impuesto sobre variables, entradas, tipos o permisos que acota qué valores o transiciones son admisibles en el sistema.",
+    "comparativa": [
+      {
+        "categoria": "Restricción",
+        "enunciado_formal": "∀m ∈ Movimientos: 1 ≤ monto(m) ≤ 99999999999 ∧ monto(m) ∈ ℤ⁺",
+        "mecanismo_real": "CHECK(monto > 0 AND monto <= 999999999.99) en 000_core.sql y validación regex en validation.js",
+        "naturaleza": "Acota el dominio de entrada permitido; no depende de la historia previa."
+      },
+      {
+        "categoria": "Restricción",
+        "enunciado_formal": "∀u ∈ U: rol(u) ∈ {USUARIO, AUDITOR, ADMINISTRADOR}",
+        "mecanismo_real": "CONSTRAINT usuarios_rol_check en database/migrations/006_rol_auditor.sql",
+        "naturaleza": "Enumeración cerrada de roles válidos del dominio RBAC."
+      },
+      {
+        "categoria": "Propiedad (Invariante)",
+        "enunciado_formal": "∀c₁, c₂ ∈ C: (moneda(c₁) = moneda(c₂)) → (saldo'(c₁) + saldo'(c₂) = saldo(c₁) + saldo(c₂))",
+        "mecanismo_real": "Débito y crédito atómicos dentro de db.withTransaction() en finance/service.js y ledgerService.js",
+        "naturaleza": "Conservación monetaria entre estados antes y después de una transferencia homodivisa."
+      },
+      {
+        "categoria": "Propiedad (Safety)",
+        "enunciado_formal": "∀u ∈ U, ∀k: estado_solicitud(u, k) = COMPLETADA → (tx_count(u, k) = 1 ∧ (h' ≠ huella(u, k) → rechazo_409 ∧ estado' = estado))",
+        "mecanismo_real": "middleware operation.js (tabla solicitudes) y multicurrency.js (tabla fin_transferencias)",
+        "naturaleza": "Impide doble débito ante reintentos concurrentes o con payload alterado."
+      },
+      {
+        "categoria": "Propiedad (Safety)",
+        "enunciado_formal": "∀u ∈ U, ∀jwt: jwt.version < token_version(u) → respuesta_HTTP = 401",
+        "mecanismo_real": "authMiddleware.js (verificarToken) y authControllers.js (refresh)",
+        "naturaleza": "No-resurrección de credenciales tras logout global o cambio de contraseña."
+      },
+      {
+        "categoria": "Propiedad (Invariante)",
+        "enunciado_formal": "admins_activos = |{u ∈ U | activo(u) ∧ rol(u) = ADMINISTRADOR}| ≥ 1",
+        "mecanismo_real": "SELECT ... FOR UPDATE en usuariosModel.js (ActualizarUsuarioAdmin) y usuariosController.js",
+        "naturaleza": "Evita un estado absorbente de bloqueo administrativo sin responsable con privilegios."
+      }
+    ]
+  },
+  "contratos_formales": [
+    {
+      "id": "OP-F01",
+      "nombre": "RegistrarMovimiento",
+      "requisitos": ["RF-04", "RF-08"],
+      "ubicacion_codigo": [
+        "backend/src/services/ledgerService.js (create, prepare, applyEffects)",
+        "backend/src/middlewares/authMiddleware.js (verificarToken, bloquearEscrituraAuditor)",
+        "backend/src/middlewares/operation.js"
+      ],
+      "signatura": "RegistrarMovimiento(u, jwt, k, tipo, c_orig, c_dest, monto, desc)",
+      "precondicion": "activo(u) ∧ jwt.version = token_version(u) ∧ rol(u) ≠ AUDITOR ∧ tipo ∈ {INGRESO, GASTO, TRANSFERENCIA} ∧ monto ∈ [1, 99999999999] ∧ titular(c_orig) = u ∧ (tipo = TRANSFERENCIA → (c_dest ≠ ⊥ ∧ c_dest ≠ c_orig ∧ titular(c_dest) = u))",
+      "guardas": [
+        "G1 (Auth): jwt válido HS256 ∧ now < jwt.iat + 1800 ∧ jwt.version = token_version(u) [sino → 401]",
+        "G2 (RBAC): rol(u) ≠ AUDITOR [sino → 403 AUDITOR_READ_ONLY, 0 filas en solicitudes]",
+        "G3 (Dominio): monto ∈ ℤ⁺ ∧ 1 ≤ monto ≤ 99999999999 ∧ desc sanitizada XSS [sino → 400]",
+        "G4 (Aislamiento): c_orig pertenece a u ∧ deleted_at(c_orig) IS NULL [sino → 404]",
+        "G5 (Fondos): (tipo ∈ {GASTO, TRANSFERENCIA}) → saldo(c_orig) ≥ monto [sino → 409]",
+        "G6 (Idempotencia): si k ≠ ⊥ ∧ estado_solicitud(u, k) = COMPLETADA → (h = huella(u, k) → replay 200 sin efecto; h ≠ huella(u, k) → 409)"
+      ],
+      "operacion": "Transacción serializada con bloqueo SELECT ... FOR UPDATE ordenado por cuenta.id ascendente (evita interbloqueo): aplica delta de saldo, inserta fila en movimientos, registra MOVIMIENTO_CREADO en auditoria y persiste recibo en solicitudes si existe Idempotency-Key.",
+      "postcondicion": "(tipo = INGRESO → saldo'(c_orig) = saldo(c_orig) + monto) ∧ (tipo = GASTO → saldo'(c_orig) = saldo(c_orig) - monto) ∧ (tipo = TRANSFERENCIA → (saldo'(c_orig) = saldo(c_orig) - monto ∧ saldo'(c_dest) = saldo(c_dest) + monto)) ∧ (∃m ∈ movimientos': m.monto = monto ∧ m.usuario_id = u) ∧ (∃a ∈ auditoria': a.accion = 'MOVIMIENTO_CREADO' ∧ a.entidad_id = m.id)",
+      "invariantes": [
+        "∀c ∈ C: saldo'(c) ≥ 0",
+        "tipo = TRANSFERENCIA → saldo'(c_orig) + saldo'(c_dest) = saldo(c_orig) + saldo(c_dest)",
+        "k ≠ ⊥ → tx_count'(u, k) ≤ 1"
+      ]
+    },
+    {
+      "id": "OP-F02",
+      "nombre": "TransferirMultidivisaIdempotente",
+      "requisitos": ["RF-05", "RNF-02"],
+      "ubicacion_codigo": [
+        "backend/src/finance/multicurrency.js (transfer, previewTransfer, checkConfirmed)",
+        "backend/src/finance/service.js (movement, accounts)",
+        "database/migrations/003_multicurrency.sql (movimientos_conversion_check)"
+      ],
+      "signatura": "TransferirMultidivisaIdempotente(u, k, c_orig, c_dest, monto, confirmar, tasa_vista)",
+      "precondicion": "activo(u) ∧ rol(u) ≠ AUDITOR ∧ c_orig ≠ c_dest ∧ titular(c_orig) = u ∧ titular(c_dest) = u ∧ monto ∈ [1, 99999999999] ∧ k ∈ [A-Za-z0-9_-]{8,80}",
+      "guardas": [
+        "G1 (Propiedad): c_orig, c_dest activas ∧ titular(c_orig) = u ∧ titular(c_dest) = u [sino → 404]",
+        "G2 (Idempotencia previa): si ∃r ∈ fin_transferencias: r.usuario_id = u ∧ r.idempotencia = k → (r.solicitud = req_canonica → return {movimiento_id: r.movimiento_id, repetido: true}; sino → 409 IDEMPOTENCIA_CONFLICTO)",
+        "G3 (Multidivisa): moneda(c_orig) ≠ moneda(c_dest) → (q(moneda(c_orig), moneda(c_dest)) ≠ ⊥ [sino 409 SIN_TASA] ∧ confirmar = true [sino 400] ∧ tasa_vista = q.tasa [sino 409 TASA_CAMBIADA])",
+        "G4 (Fondos): saldo(c_orig) ≥ monto [sino → 409 SALDO_INSUFICIENTE]",
+        "G5 (Atomicidad): todo fallo intermedio ejecuta ROLLBACK total sin dejar filas en movimientos ni fin_transferencias"
+      ],
+      "operacion": "Bloquea usuario u (FOR UPDATE) para serializar idempotencia por clave k, bloquea carteras ordenadas por id ascendente, debita monto en moneda(c_orig), acredita monto_destino = convertCents(monto, q.racional) en moneda(c_dest) (o monto si homodivisa), inserta en movimientos, fin_movimiento_vinculos, auditoria y fin_transferencias dentro de una única transacción PostgreSQL.",
+      "postcondicion": "(prior = ⊥ → saldo'(c_orig) = saldo(c_orig) - monto ∧ saldo'(c_dest) = saldo(c_dest) + credito ∧ tx_count'(u, k) = 1 ∧ (moneda(c_orig) ≠ moneda(c_dest) → (m.tasa = q.tasa ∧ m.tasa_fuente ≠ ⊥ ∧ m.tasa_fecha ≠ ⊥))) ∧ (prior ≠ ⊥ ∧ prior.solicitud = req_canonica → saldo' = saldo ∧ repetido = true)",
+      "invariantes": [
+        "saldo'(c_orig) ≥ 0 ∧ saldo'(c_dest) ≥ 0",
+        "moneda(c_orig) = moneda(c_dest) → saldo'(c_orig) + saldo'(c_dest) = saldo(c_orig) + saldo(c_dest)",
+        "∀u ∈ U, ∀k: |{r ∈ fin_transferencias | r.usuario_id = u ∧ r.idempotencia = k}| ≤ 1",
+        "∀m ∈ movimientos: m.moneda_destino IS NULL ∨ (m.tasa > 0 ∧ m.monto_destino > 0 ∧ m.moneda_destino ≠ m.moneda)"
+      ]
+    },
+    {
+      "id": "OP-F03",
+      "nombre": "CambiarRolUsuario",
+      "requisitos": ["RF-02", "RF-03"],
+      "ubicacion_codigo": [
+        "backend/src/controllers/usuariosController.js (actualizarUsuario)",
+        "backend/src/models/usuariosModel.js (ActualizarUsuarioAdmin)",
+        "database/migrations/006_rol_auditor.sql"
+      ],
+      "signatura": "CambiarRolUsuario(u_actor, u_target, r_nuevo)",
+      "precondicion": "activo(u_actor) ∧ rol(u_actor) = ADMINISTRADOR ∧ activo(u_target) ∧ r_nuevo ∈ {USUARIO, AUDITOR, ADMINISTRADOR} ∧ claves(body) = {'rol'}",
+      "guardas": [
+        "G1 (Autorización): rol(u_actor) = ADMINISTRADOR [sino → 403]",
+        "G2 (Solo campo rol): ∀k ∈ claves(body): k = 'rol' [sino → 403]",
+        "G3 (Dominio cerrado): r_nuevo ∈ {USUARIO, AUDITOR, ADMINISTRADOR} [sino → 400]",
+        "G4 (Quórum administrativo): ¬(rol(u_target) = ADMINISTRADOR ∧ r_nuevo ≠ ADMINISTRADOR ∧ admins_activos = 1) [sino → 409]"
+      ],
+      "operacion": "Dentro de db.withTransaction(), si r_nuevo ≠ ADMINISTRADOR bloquea con FOR UPDATE las filas de administradores activos; si hay >1 o u_target no es el último, actualiza usuarios.rol = r_nuevo y registra USUARIO_ACTUALIZADO con {campos: ['rol'], nuevoRol: r_nuevo} en auditoria.",
+      "postcondicion": "rol'(u_target) = r_nuevo ∧ admins_activos' ≥ 1 ∧ (∃a ∈ auditoria': a.accion = 'USUARIO_ACTUALIZADO' ∧ a.entidad_id = u_target ∧ a.detalle.nuevoRol = r_nuevo)",
+      "invariantes": [
+        "∀u ∈ U: rol'(u) ∈ {USUARIO, AUDITOR, ADMINISTRADOR}",
+        "admins_activos' ≥ 1",
+        "rol'(u_target) = AUDITOR → ∀op_escritura(u_target): HTTP = 403"
+      ]
+    },
+    {
+      "id": "OP-F04",
+      "nombre": "RevocarSesionGlobal",
+      "requisitos": ["RF-01", "RNF-01"],
+      "ubicacion_codigo": [
+        "backend/src/routes/authRoutes.js (POST /logout)",
+        "backend/src/middlewares/authMiddleware.js (verificarToken)",
+        "backend/src/controllers/authControllers.js (refresh)"
+      ],
+      "signatura": "RevocarSesionGlobal(u, jwt)",
+      "precondicion": "activo(u) ∧ jwt válido HS256 ∧ now < jwt.iat + 1800 ∧ jwt.version = token_version(u)",
+      "guardas": [
+        "G1 (Token vigente): verificarToken aprueba firma HS256, expiración y coincidencia jwt.version = token_version(u) [sino → 401]",
+        "G2 (CAS concurrente): UPDATE usuarios SET token_version = token_version + 1 WHERE id = u AND token_version = jwt.version"
+      ],
+      "operacion": "En una transacción atómica incrementa token_version de u en 1 mediante compare-and-swap (evita doble auditoría si llegan dos logout simultáneos) e inserta evento LOGOUT en auditoria (trigger aviso_cuenta notifica 'Sesiones cerradas').",
+      "postcondicion": "token_version'(u) = token_version(u) + 1 ∧ (∀tok ∈ TokensPrevios(u): tok.version < token_version'(u) → verificar(tok) = 401 ∧ refresh(tok) = 401) ∧ (∃a ∈ auditoria': a.usuario_id = u ∧ a.accion = 'LOGOUT')",
+      "invariantes": [
+        "Monotonía: token_version'(u) ≥ token_version(u)",
+        "No-resurrección: ningún access token ni refresh token emitido antes del logout vuelve a ser aceptado"
+      ]
+    }
+  ],
+  "ambiguedades_e_inconsistencias": {
+    "ambiguedades_resueltas": [
+      {
+        "id": "AMB-01",
+        "requisito": "RF-05",
+        "enunciado_original": "Un usuario puede transferir si tiene fondos.",
+        "problema_detectado": "No especifica si 'fondos' se refiere a la suma de todas las carteras o solo a la cartera origen, ni aclara si permite transferir entre monedas distintas sin confirmar tasa, ni si origen puede ser igual a destino.",
+        "version_formal_corregida": "c_orig ≠ c_dest ∧ titular(c_orig) = u ∧ titular(c_dest) = u ∧ monto ∈ ℤ⁺ ∧ saldo(c_orig) ≥ monto ∧ (moneda(c_orig) ≠ moneda(c_dest) → confirmar = true ∧ tasa_vista = q(moneda(c_orig), moneda(c_dest)).tasa)"
+      },
+      {
+        "id": "AMB-02",
+        "requisito": "RF-02",
+        "enunciado_original": "El auditor puede gestionar reportes del sistema.",
+        "problema_detectado": "El verbo 'gestionar' es ambiguo porque podría habilitar edición/borrado o descarga de movimientos privados de terceros.",
+        "version_formal_corregida": "rol(u) = AUDITOR → (metodo = GET ∧ ruta ∈ {/reportes/auditoria, /reportes/web/metricas-globales, /reportes/web/dashboard-admin, /reportes/admin/* agregados sin usuarioId} → 200) ∧ (metodo ∈ {POST, PUT, PATCH, DELETE} ∧ ruta ∉ /auth/* → 403 AUDITOR_READ_ONLY)"
+      },
+      {
+        "id": "AMB-03",
+        "requisito": "RF-06",
+        "enunciado_original": "El cliente puede reintentar una operación fallida o sin respuesta.",
+        "problema_detectado": "No distingue entre reintento legítimo idéntico y mutación maliciosa/accidental del monto bajo la misma clave de idempotencia.",
+        "version_formal_corregida": "estado_solicitud(u, k) = COMPLETADA → ((huella_req = huella(u, k) → HTTP 200 ∧ repetido = true ∧ saldo' = saldo) ∧ (huella_req ≠ huella(u, k) → HTTP 409 IDEMPOTENCIA_CONFLICTO ∧ saldo' = saldo))"
+      },
+      {
+        "id": "AMB-04",
+        "requisito": "RF-01",
+        "enunciado_original": "Cerrar sesión desconecta al usuario del sistema.",
+        "problema_detectado": "No aclara si solo borra el token en el navegador o invalida realmente el JWT y el refresh token vigentes en todos los dispositivos.",
+        "version_formal_corregida": "Logout(u, jwt) → token_version'(u) = token_version(u) + 1 ∧ ∀tok(version ≤ token_version(u)): acceso(tok) = 401 ∧ refresh(tok) = 401"
+      }
+    ],
+    "inconsistencias_resueltas": [
+      {
+        "id": "INC-01",
+        "requisitos": ["RF-02", "RF-03"],
+        "reglas_en_conflicto": [
+          "Regla A: Todo administrador activo puede cambiar el rol de cualquier cuenta activa a USUARIO o AUDITOR.",
+          "Regla B (Invariante): En todo estado del sistema debe existir al menos un administrador activo (admins_activos ≥ 1)."
+        ],
+        "demostracion_imposibilidad": "Si admins_activos = 1 y u_target es ese único administrador, ejecutar CambiarRolUsuario(u_actor, u_target, AUDITOR) exigiría simultaneously rol'(u_target) = AUDITOR (por Regla A) y admins_activos' ≥ 1 (por Regla B), lo cual produce admins_activos' = 0: contrato insatisfacible (deadlock de gobernanza).",
+        "resolucion_formal": "Se restringe la Regla A con la guarda G4: ¬(rol(u_target) = ADMINISTRADOR ∧ r_nuevo ≠ ADMINISTRADOR ∧ admins_activos = 1). Bajo esa condición, el servidor bloquea la operación en transacción FOR UPDATE con HTTP 409, preservando invariablemente admins_activos ≥ 1 (verificado en usuariosModel.js y auditor-rbac.test.cjs)."
+      }
+    ]
+  },
+  "matriz_integradora": [
+    {
+      "requisito": "RF-01",
+      "operacion": "RevocarSesionGlobal (OP-F04)",
+      "precondicion": "activo(u) ∧ jwt válido ∧ jwt.version = token_version(u)",
+      "postcondicion": "token_version'(u) = token_version(u) + 1 ∧ evento LOGOUT auditado",
+      "invariante": "Monotonía token_version'(u) ≥ token_version(u) y no-resurrección de tokens previos"
+    },
+    {
+      "requisito": "RF-02",
+      "operacion": "CambiarRolUsuario (OP-F03)",
+      "precondicion": "rol(u_actor) = ADMINISTRADOR ∧ r_nuevo ∈ {USUARIO, AUDITOR, ADMINISTRADOR} ∧ G4(quórum)",
+      "postcondicion": "rol'(u_target) = r_nuevo ∧ evento USUARIO_ACTUALIZADO con nuevoRol",
+      "invariante": "rol(u) ∈ R ∧ admins_activos ≥ 1 ∧ AUDITOR nunca ejecuta mutaciones"
+    },
+    {
+      "requisito": "RF-04",
+      "operacion": "RegistrarMovimiento (OP-F01)",
+      "precondicion": "activo(u) ∧ rol(u) ≠ AUDITOR ∧ titular(c_orig) = u ∧ monto > 0 ∧ fondos suficientes",
+      "postcondicion": "saldo actualizado exactamente en centavos ∧ fila en movimientos ∧ evento en auditoria",
+      "invariante": "saldo'(c) ≥ 0 ∧ atomicidad transaccional ACID"
+    },
+    {
+      "requisito": "RF-05",
+      "operacion": "TransferirMultidivisaIdempotente (OP-F02)",
+      "precondicion": "c_orig ≠ c_dest ∧ titularidad propia ∧ saldo(c_orig) ≥ monto ∧ (cross → confirmar ∧ tasa_vista = q.tasa)",
+      "postcondicion": "débito y crédito atómicos con tasa/fuente/fecha persistidas ∧ tx_count(u, k) = 1",
+      "invariante": "Conservación homodivisa saldo'(c_orig)+saldo'(c_dest)=saldo(c_orig)+saldo(c_dest)"
+    },
+    {
+      "requisito": "RF-08",
+      "operacion": "RegistrarMovimiento (OP-F01 — dominio)",
+      "precondicion": "monto ∈ ℤ⁺ ∩ [1, 99999999999] ∧ desc sanitizada sin XSS/HTML peligroso",
+      "postcondicion": "Entrada fuera de dominio rechazada con HTTP 400 sin alterar estado",
+      "invariante": "Ninguna escritura viola CHECK constraints ni corrupción de tipos numéricos"
+    },
+    {
+      "requisito": "RNF-01",
+      "operacion": "RevocarSesionGlobal (OP-F04 — seguridad criptográfica)",
+      "precondicion": "JWT HS256 verificado con secreto ≥ 48 chars en cloud ∧ now < iat + 1800",
+      "postcondicion": "Tokens manipulados, expirados o revocados reciben HTTP 401 sin filtrar detalles",
+      "invariante": "Todo acceso protegido valida vigencia criptográfica y token_version en BD"
+    },
+    {
+      "requisito": "RNF-02",
+      "operacion": "TransferirMultidivisaIdempotente (OP-F02 — aislamiento)",
+      "precondicion": "titular(c_orig) = u ∧ titular(c_dest) = u (consulta parametrizada con usuario_id)",
+      "postcondicion": "Acceso a carteras ajenas rechazado con HTTP 404 sin filtrar saldos ni existencia",
+      "invariante": "∀u₁ ≠ u₂: operaciones de u₁ nunca mutan ni revelan recursos privados de u₂"
+    }
+  ]
+}
