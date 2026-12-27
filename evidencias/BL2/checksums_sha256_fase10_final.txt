@@ -1,0 +1,23 @@
+﻿SHA-256 CHECKSUMS â€” FASE 10 FINAL (INFORME WORD Y EVIDENCIAS GRÃFICAS â€” EDICIÃ“N 7B)
+Generado: 2026-12-27T21:28:04.875Z
+Algoritmo: SHA-256 (crypto.createHash('sha256'), Node.js v25.9.0)
+Responsable IntegraciÃ³n Documental: Manuel FelicÃ­simo Hurtado Orellana (mhurtado6@utmachala.edu.ec)
+
+SHA256                                                           | BYTES      | RUTA
+-------------------------------------------------------------------------------------------------------------------
+af1f7840c1693688393896bd958643642739b8bcfaed87ea3f945f257e458d81 |      47561 | evidencias/BL2/graficos/graf1_perfil_calidad_bl2.png
+ad2f20626fdfe379a3624a4207fe1d9258f620de1775b4f5a7c5d84605403326 |      42513 | evidencias/BL2/graficos/graf2_latencia_carga_p95.png
+add66e4d6686212a0d29e0d7a05863ed6d8bd604f20a4f79a2df4f949b5fd94a |      46923 | evidencias/BL2/graficos/graf3_metricas_subsistemas.png
+0122fa460d383ea4606536a41d8d027fbdbed7b62b184e4d3dfb98c4df442983 |      39360 | evidencias/BL2/graficos/graf4_confiabilidad_incidentes.png
+afcc621b7f750cf2b2832a43184d445ba92c519821777c2c14c5f7f7ab5a553d |     221197 | evidencias/capturas/01_web_vercel_inicio.png
+56bc102d01d644df97230c4173f72f9454ed33c09f58a2fabdc83707d75c6e65 |      20501 | evidencias/capturas/02_api_health_render.png
+a2898eb5aa5eeef5e738729aadb3c9746295a24bc4de22214c092b469ecd3dfe |      78639 | evidencias/capturas/03_web_perfil_mfa.png
+ec7c77949841e7c72af411d3c28285384f0dd8c5d956a902d563836a43ab8938 |     127488 | evidencias/capturas/04_github_repo_contributors.png
+11f9fe2e64311664b14af05f3748146c77c5c5f086758074c33aad3799a01f65 |      51224 | evidencias/capturas/05_github_actions_ci.png
+8144b4f757bec2cfb7706759cad9878751fb6c0edca91bfb3345952ba89d06e0 |      68222 | evidencias/capturas/06_github_network_ramas.png
+b3e04bfda5f87d85eee8151ab5268418a384d6d7e2bf8b677426c50d21823dac |      25807 | evidencias/capturas/07_github_tags_baselines.png
+9bd57bcc53039eac6fc21b5072931d8b3238d708cbe851c3ec9b628ed9adc825 |     776937 | docs/proyecto-final/INFORME_FINAL_INGENIERIA_SOFTWARE_II_ASISTENTE_FINANCIERO.docx
+1a3bfb56734859015e97684a420ac72b1c02d855cc4263418f1d6f4dbffd3e8b |         99 | frontend/src/environments/environment.prod.ts (protegido, inmutable)
+4293c14432d945472112a2e2356bdad192a7f76fb1b9eb8a8a14c1385b187d40 |         83 | frontend/vercel.json (protegido, inmutable)
+
+Total archivos verificados: 15/15 (faltantes: 0)
