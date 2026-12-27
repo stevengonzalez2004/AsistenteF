@@ -283,11 +283,8 @@ exports.solicitarRecuperacion = async (req, res, next) => {
         const { correo } = req.body;
         if (!correo) return res.status(400).json({ message: 'El correo es requerido' });
 
-        const existe = await usuariosModel.BuscarPorCorreo(correo);
-        if (existe.rows.length === 0) return res.status(404).json({ message: 'Usuario no encontrado' });
-
         const resultado = await authService.solicitarRecuperacion(correo);
-        logger.info(`Codigo de recuperacion solicitado para ${correo}.`);
+        logger.info('Solicitud de recuperacion de contrasena procesada.');
         res.status(200).json(resultado);
     } catch (error) {
         logger.error('Error al solicitar recuperacion de password:', error);
