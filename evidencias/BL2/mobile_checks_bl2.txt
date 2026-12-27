@@ -1,0 +1,62 @@
+=== Flutter Analyze ===
+Command : C:\src\flutter\bin\flutter.bat analyze --no-pub
+CWD     : c:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2\mobile
+Started : 2026-12-27T18:09:40.932Z
+Finished: 2026-12-27T18:09:59.838Z
+ExitCode: 0
+--- STDOUT ---
+Analyzing mobile...                                             
+No issues found! (ran in 9.3s)
+
+--- STDERR ---
+
+
+=== Flutter Widget & Unit Tests ===
+Command : C:\src\flutter\bin\flutter.bat test --no-pub
+CWD     : c:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2\mobile
+Started : 2026-12-27T18:09:59.839Z
+Finished: 2026-12-27T18:10:34.921Z
+ExitCode: 0
+--- STDOUT ---
+00:00 +0: loading c:/Users/ironm/OneDrive/Escritorio/Proyecto Final Ingenieria de Software II/asistente-financiero-v2/mobile/test/widget_test.dart
+00:00 +0: RF-01 registro y recuperación esperan la entrada sin indicar carga
+00:04 +1: RF-09 RNF-12 saldo disponible sin asistente y recuperación
+00:05 +2: RF-01 RF-08 inicio, validación, navegación y monto inválido
+00:06 +3: RNF-12 pérdida de respuesta, reinicio y consulta sin doble cargo
+00:06 +4: Refresh transparente ante 401 conserva Idempotency-Key y limpia sesión si refresh falla
+00:06 +5: Modo AUDITOR oculta escritura y muestra vista Auditoría con indicadores y bitácora
+00:07 +6: MFA login recibe mfa_required, tolera código inválido y completa verify-login
+00:08 +7: MFA setup muestra secreto, códigos de respaldo y no cierra sesión ante 401
+00:10 +8: HTTP 401 en auth/mfa/verify-setup lanza Rejected sin limpiar tokens ni refrescar
+00:10 +9: All tests passed!
+
+--- STDERR ---
+
+
+=== Mobile API Integration Check (node tests/mobile-api.cjs) ===
+Command : node tests/mobile-api.cjs
+CWD     : c:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2
+Started : 2026-12-27T18:10:34.921Z
+Finished: 2026-12-27T18:10:48.115Z
+ExitCode: 0
+--- STDOUT ---
+2026-12-27T18:10:47.311Z Registro publico exitoso: [correo] 
+2026-12-27T18:10:47.582Z Login exitoso: usuario 1 [correo] 
+RF-01 RF-04 RF-06 OK: 77.50, 17.50, meta 10.00 y sesión revocada
+
+--- STDERR ---
+Running build hooks...Running build hooks...
+
+=== Flutter Build APK Debug ===
+Command : C:\src\flutter\bin\flutter.bat build apk --debug --no-pub
+CWD     : c:\Users\ironm\OneDrive\Escritorio\Proyecto Final Ingenieria de Software II\asistente-financiero-v2\mobile
+Started : 2026-12-27T18:10:48.115Z
+Finished: 2026-12-27T18:12:39.696Z
+ExitCode: 0
+--- STDOUT ---
+Running Gradle task 'assembleDebug'...                            104,7s
+√ Built build\app\outputs\flutter-apk\app-debug.apk
+
+--- STDERR ---
+
+

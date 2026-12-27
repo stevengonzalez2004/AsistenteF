@@ -1,0 +1,45 @@
+SHA-256 CHECKSUMS — LÍNEA BASE 2 (v2.1.0-BL2)
+Generado: 2026-12-27T18:12:39.702Z
+Algoritmo: SHA-256 (crypto.createHash('sha256'), Node.js v25.9.0)
+
+SHA256                                                           | BYTES      | RUTA
+-------------------------------------------------------------------------------------------------------------------
+8877b443450107aea2d8691b2a53b510ee88c03a1c7313f8d29062f73b0b7f16 |        701 | database/migrations/007_mfa_totp.sql
+ee6277d58537ae421f4ddc53be046a4030ae3e63bbc88ce7ff3d83b915001b7c |      12885 | backend/src/utils/totp.js
+fbe808215cefef9ed40cde31af9966563b68659c1287f723425212aa035ce641 |      29789 | backend/src/controllers/authControllers.js
+d65c095ea5efee4aee82c28bc1e3fb04a32e387becef905dcae9bacdb428fd32 |      24400 | backend/src/controllers/usuariosController.js
+48ab3264517326f69c5c78ce6d62fa3e328bc5d99346b0bcf79cb1a2f91e1841 |       1139 | backend/src/dtos/usuarioDto.js
+b4b27910131243226e8568530d0a5ceb165fcd5c345e649cc10d7539d36a2a8e |       2274 | backend/src/middlewares/authMiddleware.js
+85b650e0906d69d6e69801b0bca3e998d04016b0dce926620fa46597bb709cf5 |       1640 | backend/src/middlewares/sanitizarMiddleware.js
+b683f26c04d0971a3f1ee9bcdb25dbcaf501a9a0db40e0a86ee4d4959c94e06e |       6015 | backend/src/openapi.js
+c01d30ab91430f00d4dd4d799952bbb95dcac0f5eaee4bce84e97ed177404661 |       6901 | backend/src/queries/usuariosQueries.js
+72582d86636685b98aed6d1725accf1020e7cda9fad771418e4b74381d5a8a82 |       3722 | backend/src/routes/authRoutes.js
+13a01000a067d80306d01ab3cf8408a257170f24daed4bd31b1d39139591d08e |       1871 | backend/src/validators/authValidators.js
+e8b7e1b020afdaa7aab52298f0aeca85be64e06f2d1b503df731b867ac3f161c |      17884 | backend/tests/mfa-totp.test.cjs
+f6afbc69613121dbf4cde829f049d28c8113f7d802b7fe5ad5290c5a6ddf50b3 |      10473 | docs/proyecto-final/fase8_control_cambios_ccb.json
+0ab8b993865837f741fff7c41d5bff955d33362cf1a5e912eaeb736df84e8037 |       7996 | docs/proyecto-final/fase8_control_cambios_ccb.txt
+ffd9352f6b4484f9a0db2b2ed44a7e9ec4a1e1623d951c01e0d88d3c7eac9fe3 |       1251 | evidencias/BL2/fase8_matriz_cambios.csv
+1a3bfb56734859015e97684a420ac72b1c02d855cc4263418f1d6f4dbffd3e8b |         99 | frontend/src/environments/environment.prod.ts
+4293c14432d945472112a2e2356bdad192a7f76fb1b9eb8a8a14c1385b187d40 |         83 | frontend/vercel.json
+bfa625a1db4b0c1a55e60c0245ee07ed3121f1c6c1a8587976b122feecb62fb4 |       9996 | frontend/src/app/core/models.ts
+c5908c990023e4937205a52abcfa6bc33ceaf5fb27c59284f43b0f87044c2338 |       6177 | frontend/src/app/core/auth.service.ts
+11de3ff02c06c5bc25786892c87c289023ce8bc75a4d24f14b5ea41c448ec607 |      12765 | frontend/src/app/core/api.service.ts
+2c9a5e698aaf16e2ad96c69c6278fc78da61607d2a202892f02341f7bf40f1d7 |      10363 | frontend/src/app/pages/login/login.ts
+e0734026e261de5472dccd7d7ad13464f267098c85f3f34bc7c1ac229a99b58d |       8101 | frontend/src/app/pages/login/login.html
+8f823f8a6e58c9fb772d99a4d2c3fe371034d4af3b2a148e7d5672eaad0bb4c9 |      12038 | frontend/src/app/pages/login/mfa.spec.ts
+9651e11710d80d1479f2b9a4b5ba64177f0979783527cc3bb1a5b20336ed71f0 |      17786 | frontend/src/app/pages/perfil/perfil.ts
+f45fef3cceabd297eef0a99344f8daed408820ad77bceb57b17a260b650194d8 |      18267 | frontend/src/app/pages/perfil/perfil.html
+3ad26f571cbd3b4ddf8e6938af514dfc8fc8146d7c3f73d13e77cc42ae4459e6 |       8741 | frontend/src/app/pages/perfil/perfil.css
+cf2fa678e57d46e93fb767a955d17c7b5ea6bc9c423eba51061964f3bda65205 |       7245 | mobile/lib/api.dart
+f8209e1e609a811d18fa6c90875a8affb6eca20f6d8b739951b41a361d1d6cae |       6643 | mobile/lib/services/session.dart
+5bbd0e3a1ed44bfa7e8880c1a4f3955b69adcfe2de99b9924834cb347f837d07 |       8075 | mobile/lib/features/auth.dart
+ceac9718c030ecca0b0f0d79bd1ac51bc74efcd64969e004b7a3aaa1bba8b37b |      21807 | mobile/lib/features/home.dart
+22db71270c510b93389d5ed78c62f141be1280f645c4b0435e1248727ca51174 |      13933 | mobile/lib/features/mfa.dart
+68ccd32ad40abe2e0682020715ac640f02a5af5af45ca3fdb7ba47a7a14a349d |       5983 | mobile/lib/features/more.dart
+89ffc8989a2f0fbb958bdb8f40f7af2267d6813422b50a27c12f6401ef9e8dc6 |      20576 | mobile/test/widget_test.dart
+b24c738645a30763ff37107a09cc86f4ea7bf35802a71c7fd2ed870da511928a |      19885 | evidencias/BL2/backend_tests_bl2.txt
+100f7fa5b53532825136b398ae6c2cfa78c2d8a67ed8958790a6b1dd7b174460 |      15660 | evidencias/BL2/frontend_build_tests_bl2.txt
+7323786e5160d6548008c5cfc1204512e18eae374e192d5e8b1e4d7286abcceb |       2683 | evidencias/BL2/mobile_checks_bl2.txt
+15f61f0592edcc93041396e075c7b88157defc1ff39583a487e509d44df125df |  177192673 | mobile/build/app/outputs/flutter-apk/app-debug.apk (artefacto build local, no versionado en Git)
+
+Total archivos verificados: 37/37 (faltantes: 0)
