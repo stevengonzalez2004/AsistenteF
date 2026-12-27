@@ -1,0 +1,38 @@
+[2026-12-27T18:53:12.889Z] =========================================================================
+[2026-12-27T18:53:12.892Z] FASE 9 — PRUEBAS REALES DE CARGA, CONCURRENCIA Y RENDIMIENTO (v2.1.0-BL2)
+[2026-12-27T18:53:12.892Z] Responsable: Pablo Fernando Jara Vinueza (pjara9@utmachala.edu.ec)
+[2026-12-27T18:53:12.893Z] Entorno: Node.js v25.9.0 | OS: win32 10.0.26300 | CPUs: 8
+[2026-12-27T18:53:12.893Z] Servidor: backend/src/app.js original (Express 4 + PGlite memory://, migraciones 000..007)
+[2026-12-27T18:53:12.893Z] Política rate-limit real: limiterGlobal=300 req/15 min | limiterAuth=20 intentos fallidos/15 min
+[2026-12-27T18:53:12.893Z] =========================================================================
+[2026-12-27T18:53:12.895Z] -------------------------------------------------------------------------
+[2026-12-27T18:53:12.895Z] Escenario ESC-10 — Carga nominal (10 flujos concurrentes)
+[2026-12-27T18:53:12.895Z] Flujos concurrentes: 10 (AUTH=1, FIN=7, AUDITOR=2) | Requisito: RNF-04
+[2026-12-27T18:53:21.947Z]   Solicitudes: 50/50 (100%) | Duración: 828.57 ms | Throughput: 60.34 req/s
+[2026-12-27T18:53:21.947Z]   Latencia ms: min=36.829, media=157.765, P50=164.477, P95=314.092, P99=317.362, max=317.362 (P95/media=1.991x)
+[2026-12-27T18:53:21.947Z]   SLA P95 <= 1000 ms: CUMPLE | Contabilidad SQL diff=0 cents (movs=48)
+[2026-12-27T18:53:21.947Z]   Memoria RSS/Heap (MB): antes=672.41/74.44 -> pico=684.87/83.89 -> después=684.87/69.4
+[2026-12-27T18:53:22.028Z] -------------------------------------------------------------------------
+[2026-12-27T18:53:22.028Z] Escenario ESC-25 — Carga media (25 flujos concurrentes)
+[2026-12-27T18:53:22.028Z] Flujos concurrentes: 25 (AUTH=3, FIN=17, AUDITOR=5) | Requisito: RNF-06
+[2026-12-27T18:53:31.291Z]   Solicitudes: 125/125 (100%) | Duración: 1410.52 ms | Throughput: 88.62 req/s
+[2026-12-27T18:53:31.291Z]   Latencia ms: min=29.891, media=269.134, P50=309.657, P95=441.429, P99=465.55, max=792.256 (P95/media=1.64x)
+[2026-12-27T18:53:31.291Z]   SLA P95 <= 2500 ms: CUMPLE | Contabilidad SQL diff=0 cents (movs=60)
+[2026-12-27T18:53:31.291Z]   Memoria RSS/Heap (MB): antes=672.85/74.5 -> pico=686/85.68 -> después=686/84.61
+[2026-12-27T18:53:31.363Z] -------------------------------------------------------------------------
+[2026-12-27T18:53:31.363Z] Escenario ESC-50 — Estrés progresivo (50 flujos concurrentes)
+[2026-12-27T18:53:31.363Z] Flujos concurrentes: 50 (AUTH=5, FIN=35, AUDITOR=10) | Requisito: RNF-06
+[2026-12-27T18:53:41.232Z]   Solicitudes: 250/250 (100%) | Duración: 2506.11 ms | Throughput: 99.76 req/s
+[2026-12-27T18:53:41.232Z]   Latencia ms: min=33.944, media=477.483, P50=498.636, P95=821.611, P99=852.396, max=865.535 (P95/media=1.721x)
+[2026-12-27T18:53:41.232Z]   SLA P95 <= 6000 ms: CUMPLE | Contabilidad SQL diff=0 cents (movs=80)
+[2026-12-27T18:53:41.232Z]   Memoria RSS/Heap (MB): antes=679.86/74.46 -> pico=691.27/88.15 -> después=691.27/88.15
+[2026-12-27T18:53:41.232Z] -------------------------------------------------------------------------
+[2026-12-27T18:53:41.232Z] Escenario ESC-RL — Verificación empírica de Rate-Limit global (limiterGlobal = 300 req / 15 min)
+[2026-12-27T18:53:41.294Z]   Ráfaga: 65 req | HTTP 200=50 | HTTP 429=15 | Otros=0 | P95=41.655 ms | Contención=CUMPLE
+[2026-12-27T18:53:41.380Z] =========================================================================
+[2026-12-27T18:53:41.380Z] RESUMEN GLOBAL: 425/425 OK (100%) | Throughput prom=89.56 req/s
+[2026-12-27T18:53:41.380Z] LATENCIA GLOBAL (ms): min=29.891, media=378.59, P50=372.531, P95=804.05, P99=849.344, max=865.535
+[2026-12-27T18:53:41.380Z] CONTABILIDAD SQL: 100% ÍNTEGRA (diff=0 centavos en todos los escenarios)
+[2026-12-27T18:53:41.380Z] RATE-LIMIT (ESC-RL): 200=50, 429=15, contención=true
+[2026-12-27T18:53:41.380Z] ARCHIVOS: evidencias/BL2/fase9_carga_resultados.json, evidencias/BL2/fase9_carga_escenarios.csv, evidencias/BL2/fase9_ejecucion.txt
+[2026-12-27T18:53:41.380Z] =========================================================================

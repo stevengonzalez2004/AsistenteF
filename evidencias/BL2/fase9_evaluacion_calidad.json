@@ -1,0 +1,568 @@
+{
+  "metadatos": {
+    "linea_base": "v2.1.0-BL2",
+    "fase": "Fase 9 — Evaluación Integral de Calidad",
+    "responsable": "Pablo Fernando Jara Vinueza",
+    "correo": "pjara9@utmachala.edu.ec",
+    "institucion": "Universidad Técnica de Machala (UTMACH) — Ingeniería de Software II",
+    "docente": "Ing. Jimmy Molina Ríos, Ph.D.",
+    "fecha_iso": "2026-12-27T18:58:37.919Z",
+    "estandar_referencia": "ISO/IEC 25010, ISO/IEC 15939 (Atributo -> Medida -> Métrica -> Indicador)",
+    "trazabilidad_indicadores": {
+      "regla": "Máximo 2 indicadores por requisito",
+      "conteo_por_requisito": {
+        "RNF-10": 2,
+        "RNF-11": 1,
+        "RNF-04": 1,
+        "RNF-06": 1,
+        "RNF-01": 1,
+        "RNF-05": 1,
+        "RF-04": 1,
+        "RF-06": 1,
+        "RNF-13": 1
+      },
+      "max_observado": 2
+    }
+  },
+  "cadena_medicion_indicadores": [
+    {
+      "id": "IND-MAN-01",
+      "atributo_iso25010": "Mantenibilidad — Analizabilidad",
+      "requisito_asociado": "RNF-10",
+      "medidas_base": [
+        {
+          "nombre": "Puntos de decisión (McCabe)",
+          "tipo": "Directa",
+          "valor": 2440
+        },
+        {
+          "nombre": "Funciones analizadas",
+          "tipo": "Directa",
+          "valor": 771
+        },
+        {
+          "nombre": "Funciones con CC > 15",
+          "tipo": "Directa",
+          "valor": 18
+        }
+      ],
+      "metrica": "CC promedio por función / % de funciones críticas (CC > 15)",
+      "indicador": "Complejidad Ciclomática Operacional",
+      "proposito": "Identificar concentración de ramificaciones lógicas que elevan el costo de comprensión, prueba y mantenimiento.",
+      "formula": "CC_func = puntos_decision + 1; %Críticas = (funcs_CC>15 / total_funcs) * 100",
+      "unidad": "ramas / %",
+      "escala": "0–100 (normalizado)",
+      "alcance": "132 archivos fuente (backend/src, frontend/src/app, mobile/lib)",
+      "version": "v2.1.0-BL2",
+      "fuente_evidencia": "evidencias/BL2/fase9_metricas_codigo.json",
+      "herramienta": "scripts/fase9_metricas_codigo.cjs v1.0.0",
+      "fecha_medicion_iso": "2026-12-27T18:53:09.619Z",
+      "valor_medido": "CC prom=3.62 | CC máx=33 | Críticas=2.33% (18/771)",
+      "umbral_optimo": "CC prom <= 4.0 y críticas <= 2.0%",
+      "umbral_aceptable": "CC prom <= 7.0 y críticas <= 5.0%",
+      "umbral_critico": "CC prom > 10.0 o críticas > 10.0%",
+      "puntaje_normalizado_0_100": 94.18,
+      "estado": "CUMPLE CON OBSERVACIÓN",
+      "decision_tecnica": "Planificar refactorización incremental de las funciones del Top 10 con CC > 15 (priorizando service.js#panel CC=33, api.dart#send CC=26 y finance.ts#submit CC=26)."
+    },
+    {
+      "id": "IND-MAN-02",
+      "atributo_iso25010": "Mantenibilidad — Modificabilidad",
+      "requisito_asociado": "RNF-10",
+      "medidas_base": [
+        {
+          "nombre": "LOC lógicas (SLOC)",
+          "tipo": "Directa",
+          "valor": 12192
+        },
+        {
+          "nombre": "KLOC lógico total",
+          "tipo": "Indirecta",
+          "valor": 12.192
+        },
+        {
+          "nombre": "Líneas en bloques duplicados (K=6)",
+          "tipo": "Directa",
+          "valor": 295
+        }
+      ],
+      "metrica": "Índice de Mantenibilidad (IM 0–100) y Tasa de Duplicación (%)",
+      "indicador": "Salud Estructural de Código",
+      "proposito": "Cuantificar la facilidad de evolución controlada y detectar duplicación de bloques que propicia divergencia de defectos.",
+      "formula": "IM = max(0, min(100, ((171 - 5.2*ln(V) - 0.23*CC - 16.2*ln(SLOC))*100)/171)); Dup% = (lineas_dup/SLOC)*100",
+      "unidad": "índice / %",
+      "escala": "0–100",
+      "alcance": "Backend (5.564 KLOC), Frontend (3.612 KLOC), Mobile (3.016 KLOC)",
+      "version": "v2.1.0-BL2",
+      "fuente_evidencia": "evidencias/BL2/fase9_metricas_codigo.json",
+      "herramienta": "scripts/fase9_metricas_codigo.cjs v1.0.0",
+      "fecha_medicion_iso": "2026-12-27T18:53:09.619Z",
+      "valor_medido": "IM func=49.86/100 | Dup=2.42% (295 líneas)",
+      "umbral_optimo": "IM >= 65 y Dup <= 3.0%",
+      "umbral_aceptable": "IM 40–64.99 y Dup <= 5.0%",
+      "umbral_critico": "IM < 40 o Dup > 10.0%",
+      "puntaje_normalizado_0_100": 62.4,
+      "estado": "CUMPLE CON OBSERVACIÓN",
+      "decision_tecnica": "Duplicación óptima (2.42% <= 3%). Frontend presenta IM aceptable-alto (58.65); priorizar modularización de widgets largos en Mobile (IM 39.81, mfa.dart/home.dart)."
+    },
+    {
+      "id": "IND-CAL-01",
+      "atributo_iso25010": "Fiabilidad — Madurez",
+      "requisito_asociado": "RNF-11",
+      "medidas_base": [
+        {
+          "nombre": "Defectos técnicos/formales corregidos (Fases 4–7)",
+          "tipo": "Directa",
+          "valor": 4
+        },
+        {
+          "nombre": "Ambigüedades eliminadas (Fase 4)",
+          "tipo": "Directa",
+          "valor": 4
+        },
+        {
+          "nombre": "Defectos residuales abiertos en BL2",
+          "tipo": "Directa",
+          "valor": 0
+        }
+      ],
+      "metrica": "Densidad de defectos (def/KLOC) y DRE (%)",
+      "indicador": "Eficacia de Remoción de Defectos",
+      "proposito": "Medir cuántos defectos surgieron por cada mil líneas lógicas y la fracción eliminada antes del congelamiento BL2.",
+      "formula": "Densidad = Defectos / KLOC; DRE = ((Detectados_pre_rel) / (Detectados_pre_rel + Residuales)) * 100",
+      "unidad": "def/KLOC / %",
+      "escala": "0–100 (normalizado)",
+      "alcance": "Ciclo completo Fases 1–8 sobre 12.192 KLOC lógicos",
+      "version": "v2.1.0-BL2",
+      "fuente_evidencia": "docs/formal/fase4_*.json; evidencias/BL1/fase5_*.json; evidencias/BL1/fase7_*.json",
+      "herramienta": "Extracción cruzada automatizada Node.js v25.9.0",
+      "fecha_medicion_iso": "2026-12-27T18:53:09.619Z",
+      "valor_medido": "Técnicos=0.3281 def/KLOC (4) | Residuales=0 | DRE=100%",
+      "umbral_optimo": "Residuales = 0 y DRE >= 95%",
+      "umbral_aceptable": "Densidad residual <= 0.5 def/KLOC y DRE >= 85%",
+      "umbral_critico": "Densidad residual > 1.0 def/KLOC o DRE < 70%",
+      "puntaje_normalizado_0_100": 100,
+      "estado": "CUMPLE",
+      "decision_tecnica": "Cero defectos residuales conocidos en BL2; mantener compuertas automáticas de pruebas y verificación formal antes de futuros merges."
+    },
+    {
+      "id": "IND-REN-01",
+      "atributo_iso25010": "Eficiencia de Desempeño — Comportamiento temporal",
+      "requisito_asociado": "RNF-04",
+      "medidas_base": [
+        {
+          "nombre": "Latencia media global (n=425)",
+          "tipo": "Directa",
+          "valor": "378.59 ms"
+        },
+        {
+          "nombre": "Latencia P95 ESC-10 / ESC-25 / ESC-50",
+          "tipo": "Indirecta",
+          "valor": "314.092 / 441.429 / 821.611 ms"
+        }
+      ],
+      "metrica": "Latencia P95 vs. Media por escenario concurrente",
+      "indicador": "Cumplimiento Temporal bajo Carga",
+      "proposito": "Evaluar la cola de latencia (P95) frente al promedio para detectar encolamiento bajo concurrencia real.",
+      "formula": "P95 = sorted[ceil(0.95*n)-1]; Ratio = P95 / Media",
+      "unidad": "ms / razón",
+      "escala": "0–100 (normalizado)",
+      "alcance": "ESC-10 (50 req), ESC-25 (125 req), ESC-50 (250 req) en Express + PGlite memory://",
+      "version": "v2.1.0-BL2",
+      "fuente_evidencia": "evidencias/BL2/fase9_carga_resultados.json",
+      "herramienta": "scripts/fase9_pruebas_carga.cjs (Node.js v25.9.0)",
+      "fecha_medicion_iso": "2026-12-27T18:53:41.375Z",
+      "valor_medido": "ESC-10 P95=314.092 ms | ESC-25 P95=441.429 ms | ESC-50 P95=821.611 ms (Global P95/Media=2.124x)",
+      "umbral_optimo": "ESC-10 <= 500 ms; ESC-25 <= 1000 ms; ESC-50 <= 1500 ms",
+      "umbral_aceptable": "ESC-10 <= 1000 ms; ESC-25 <= 2500 ms; ESC-50 <= 6000 ms",
+      "umbral_critico": "Excede SLA en ESC-10/25 o timeout > 10s",
+      "puntaje_normalizado_0_100": 98.33,
+      "estado": "CUMPLE",
+      "decision_tecnica": "Cumple SLAs locales; la brecha P95/Media responde al mutex único de PGlite WASM y bcryptjs síncrono. En producción (NeonDB) validar con benchmark periódico."
+    },
+    {
+      "id": "IND-REN-02",
+      "atributo_iso25010": "Eficiencia de Desempeño — Capacidad y Recursos",
+      "requisito_asociado": "RNF-06",
+      "medidas_base": [
+        {
+          "nombre": "Solicitudes exitosas / totales",
+          "tipo": "Directa",
+          "valor": "425/425"
+        },
+        {
+          "nombre": "Throughput promedio (req/s)",
+          "tipo": "Indirecta",
+          "valor": 89.56
+        },
+        {
+          "nombre": "Pico Heap / RSS ESC-50 (MB)",
+          "tipo": "Directa",
+          "valor": "88.15 / 691.27 MB"
+        }
+      ],
+      "metrica": "Tasa de éxito bajo carga (%), Throughput (req/s) e Integridad SQL",
+      "indicador": "Resiliencia de Capacidad Concurrente",
+      "proposito": "Verificar ausencia de errores HTTP 500, pérdida de transacciones o fuga grave de memoria durante ráfagas progresivas.",
+      "formula": "Exito% = (OK / Total)*100; Throughput = Total / (Duracion_ms/1000)",
+      "unidad": "% / req/s",
+      "escala": "0–100",
+      "alcance": "425 solicitudes HTTP reales (AUTH, FIN, AUDITOR) con auditoría SQL post-carga",
+      "version": "v2.1.0-BL2",
+      "fuente_evidencia": "evidencias/BL2/fase9_carga_resultados.json",
+      "herramienta": "scripts/fase9_pruebas_carga.cjs (Node.js v25.9.0)",
+      "fecha_medicion_iso": "2026-12-27T18:53:41.375Z",
+      "valor_medido": "100% OK (425/425) | 89.56 req/s | SQL diff=0 cents",
+      "umbral_optimo": "Éxito 100%, Throughput >= 40 req/s, diff SQL = 0",
+      "umbral_aceptable": "Éxito >= 99%, Throughput >= 20 req/s, diff SQL = 0",
+      "umbral_critico": "Éxito < 95% o diff SQL != 0",
+      "puntaje_normalizado_0_100": 100,
+      "estado": "CUMPLE",
+      "decision_tecnica": "Capacidad verificada sin errores ni fugas sostenidas de heap; mantener límite global de 300 req/15 min y pool PostgreSQL en la nube."
+    },
+    {
+      "id": "IND-SEG-01",
+      "atributo_iso25010": "Seguridad — Confidencialidad, Integridad y Autenticidad",
+      "requisito_asociado": "RNF-01",
+      "medidas_base": [
+        {
+          "nombre": "Casos negativos/positivos SEC-01..12",
+          "tipo": "Directa",
+          "valor": "12/12"
+        },
+        {
+          "nombre": "Casos MFA TOTP RFC 6238 (MFA-01..06)",
+          "tipo": "Directa",
+          "valor": "6/6"
+        },
+        {
+          "nombre": "Contención Rate-Limit HTTP 429 (ESC-RL)",
+          "tipo": "Directa",
+          "valor": "15 de 65 req excedentes"
+        }
+      ],
+      "metrica": "Tasa de aprobación de controles de seguridad y contención 429",
+      "indicador": "Eficacia de Defensa en Profundidad",
+      "proposito": "Validar que IDOR, escalación RBAC, payloads maliciosos, sesiones revocadas, mfa_pending y ráfagas excedentes sean bloqueados.",
+      "formula": "Score = 0.8 * ((SEC_OK + MFA_OK) / (SEC_TOT + MFA_TOT))*100 + 0.2 * RL_OK",
+      "unidad": "%",
+      "escala": "0–100",
+      "alcance": "Backend Express + migraciones 006 (AUDITOR) y 007 (MFA TOTP)",
+      "version": "v2.1.0-BL2",
+      "fuente_evidencia": "evidencias/BL1/fase1_seguridad_matrices.json; evidencias/BL2/backend_tests_bl2.txt; fase9_carga_resultados.json",
+      "herramienta": "node --test + scripts/fase1_seguridad.cjs + scripts/fase9_pruebas_carga.cjs",
+      "fecha_medicion_iso": "2026-12-27T18:53:41.375Z",
+      "valor_medido": "18/18 controles PASS (100%) | Rate-Limit ESC-RL: 50x200 + 15x429",
+      "umbral_optimo": "100% controles PASS y 429 activo",
+      "umbral_aceptable": ">= 95% controles PASS sin fallos críticos",
+      "umbral_critico": "< 95% o bypass RBAC/MFA/Rate-Limit",
+      "puntaje_normalizado_0_100": 100,
+      "estado": "CUMPLE",
+      "decision_tecnica": "Controles preventivos y detectivos operativos en BL2; programar rotación periódica de JWT_SECRET/MFA_ENCRYPTION_KEY en Render."
+    },
+    {
+      "id": "IND-CON-01",
+      "atributo_iso25010": "Fiabilidad — Disponibilidad y Recuperabilidad",
+      "requisito_asociado": "RNF-05",
+      "medidas_base": [
+        {
+          "nombre": "MTTF / MTTR / MTBF (4 incidentes REL-01..04)",
+          "tipo": "Indirecta",
+          "valor": "2281.158 / 3935.551 / 6216.708 ms"
+        },
+        {
+          "nombre": "Éxito operacional HTTP (160 ops)",
+          "tipo": "Directa",
+          "valor": "100%"
+        },
+        {
+          "nombre": "Desfase contable post-fallos",
+          "tipo": "Directa",
+          "valor": "0 centavos"
+        }
+      ],
+      "metrica": "Disponibilidad de laboratorio (MTBF/(MTBF+MTTR)) e integridad post-recuperación",
+      "indicador": "Resiliencia ante Fallos Inducidos",
+      "proposito": "Medir recuperación real de procesos, manejo de timeouts y conservación exacta de saldos tras fallos controlados.",
+      "formula": "A_op = MTTF/(MTTF+MTTR); A_guia = MTBF/(MTBF+MTTR)",
+      "unidad": "ms / %",
+      "escala": "0–100 (compuesto)",
+      "alcance": "4 ciclos operativos (160 ops) + 4 incidentes inducidos (REL-01..04)",
+      "version": "v2.0.0-BL1 (vigente en BL2)",
+      "fuente_evidencia": "evidencias/BL1/fase2_confiabilidad_resumen.json",
+      "herramienta": "scripts/fase2_confiabilidad.cjs (Node.js v25.9.0)",
+      "fecha_medicion_iso": "2026-12-26T21:47:33.752Z",
+      "valor_medido": "A_op=36.694% | A_guia=61.2347% | Éxito ops=100% | Diff=$0.00",
+      "umbral_optimo": "Éxito ops 100%, Diff $0.00 y A >= 99% en ventana natural",
+      "umbral_aceptable": "Éxito ops 100%, Diff $0.00 y recuperación verificada",
+      "umbral_critico": "Pérdida de datos o desfase SQL > 0",
+      "puntaje_normalizado_0_100": 92.25,
+      "estado": "CUMPLE CON OBSERVACIÓN",
+      "decision_tecnica": "Recuperación e integridad exactas (Diff=$0.00). La disponibilidad de laboratorio refleja inyección densa (1 fallo cada 40 ops); requiere monitoreo continuo en producción (Render/Neon) para estimar SLA natural >= 99.5%."
+    },
+    {
+      "id": "IND-CON-02",
+      "atributo_iso25010": "Fiabilidad — Tolerancia a Fallos (Cleanroom)",
+      "requisito_asociado": "RF-04",
+      "medidas_base": [
+        {
+          "nombre": "Muestra estadística ponderada (n)",
+          "tipo": "Directa",
+          "valor": 240
+        },
+        {
+          "nombre": "Fallos observados",
+          "tipo": "Directa",
+          "valor": 0
+        },
+        {
+          "nombre": "Cota inferior Clopper-Pearson 95%",
+          "tipo": "Indirecta",
+          "valor": "98.76%"
+        }
+      ],
+      "metrica": "Fiabilidad empírica y cota inferior estadística al 95% de confianza",
+      "indicador": "Certificación Estadística Cleanroom",
+      "proposito": "Certificar estadísticamente la fiabilidad del núcleo bajo el perfil operacional sin sesgos de selección.",
+      "formula": "R_inf_95 = alfa^(1/n) = 0.05^(1/240); Wilson 95% [98.42%, 100%]",
+      "unidad": "%",
+      "escala": "0–100",
+      "alcance": "240 transacciones reproducibles (semilla Mulberry32 20261226) + invariante contable",
+      "version": "v2.0.0-BL1 (vigente en BL2)",
+      "fuente_evidencia": "evidencias/BL1/fase3_cleanroom_certificacion.json",
+      "herramienta": "scripts/fase3_cleanroom.cjs (Node.js v25.9.0)",
+      "fecha_medicion_iso": "2026-12-26T21:47:21.302Z",
+      "valor_medido": "240/240 OK (100%) | R_inf_95=98.76% | Diff=$0.00",
+      "umbral_optimo": "R_inf_95 >= 98.5% y 0 fallos",
+      "umbral_aceptable": "R_inf_95 >= 95.0%",
+      "umbral_critico": "R_inf_95 < 95.0% o fallo contable",
+      "puntaje_normalizado_0_100": 98.76,
+      "estado": "CUMPLE",
+      "decision_tecnica": "Certificación Cleanroom alcanzada; ampliar muestreo si se agregan módulos de pago externos o cron jobs."
+    },
+    {
+      "id": "IND-FOR-01",
+      "atributo_iso25010": "Adecuación Funcional — Corrección Formal",
+      "requisito_asociado": "RF-06",
+      "medidas_base": [
+        {
+          "nombre": "Estados / transiciones BFS v2",
+          "tipo": "Directa",
+          "valor": "48 / 528"
+        },
+        {
+          "nombre": "Violaciones Safety/Invariante en v2",
+          "tipo": "Directa",
+          "valor": 0
+        },
+        {
+          "nombre": "Estados en proceso con progreso (Liveness)",
+          "tipo": "Directa",
+          "valor": "12/12"
+        }
+      ],
+      "metrica": "Violaciones formales, deadlocks y contrastación empírica en backend",
+      "indicador": "Corrección del Modelo de Estados",
+      "proposito": "Demostrar exhaustivamente ausencia de doble débito, sobregiro, mutación AUDITOR o bloqueo tras corregir v1 → v2.",
+      "formula": "Score = 50*(viol==0) + 25*(liveness_ok/liveness_tot) + 25*(backend_formal_OK)",
+      "unidad": "violaciones / %",
+      "escala": "0–100",
+      "alcance": "Flujo crítico idempotente + RBAC + token_version (VER-01..VER-08)",
+      "version": "v2.0.0-BL1 (verificado en BL2)",
+      "fuente_evidencia": "evidencias/BL1/fase5_matriz_verificacion.json",
+      "herramienta": "scripts/fase5_verificacion_formal.cjs (BFS exhaustivo)",
+      "fecha_medicion_iso": "2026-12-26T22:25:02.231Z",
+      "valor_medido": "v1: 12 violaciones VER-01 -> v2: 0 violaciones (48 est / 528 trans), 0 deadlocks, FORMAL 6/6",
+      "umbral_optimo": "0 violaciones, 0 deadlocks y contrastación backend PASS",
+      "umbral_aceptable": "0 violaciones críticas con mitigación temporal",
+      "umbral_critico": ">= 1 violación Safety/Invariante activa",
+      "puntaje_normalizado_0_100": 100,
+      "estado": "CUMPLE",
+      "decision_tecnica": "El backend bloquea empíricamente el contraejemplo v1 con HTTP 409 IDEMPOTENCIA_CONFLICTO; incorporar invariantes MFA en evolución futura."
+    },
+    {
+      "id": "IND-GCS-01",
+      "atributo_iso25010": "Mantenibilidad — Capacidad de Prueba y GCS",
+      "requisito_asociado": "RNF-13",
+      "medidas_base": [
+        {
+          "nombre": "Backend tests BL2 (node --test)",
+          "tipo": "Directa",
+          "valor": "109/109"
+        },
+        {
+          "nombre": "Frontend Karma specs + ng build",
+          "tipo": "Directa",
+          "valor": "67/67 (build=OK)"
+        },
+        {
+          "nombre": "Mobile Flutter tests + analyze + APK",
+          "tipo": "Directa",
+          "valor": "9 tests | analyze=OK | APK=OK"
+        }
+      ],
+      "metrica": "Tasa de aprobación de regresión multiplataforma + gobernanza CCB",
+      "indicador": "Integridad de Línea Base v2.1.0-BL2",
+      "proposito": "Asegurar que el cambio controlado CR-001 (MFA TOTP) no introdujo regresiones en Backend, Web Angular ni Móvil Flutter.",
+      "formula": "Score = 0.35*BE% + 0.25*FE% + 0.25*MB% + 0.15*CCB_Aprobado",
+      "unidad": "%",
+      "escala": "0–100",
+      "alcance": "Repositorio completo congelado bajo tag v2.1.0-BL2",
+      "version": "v2.1.0-BL2",
+      "fuente_evidencia": "evidencias/BL2/*_bl2.txt; docs/proyecto-final/fase8_control_cambios_ccb.json",
+      "herramienta": "node --test / Karma ChromeHeadless / Flutter 3.44.4 / Gradle",
+      "fecha_medicion_iso": "2026-12-27T16:27:00.000Z",
+      "valor_medido": "BE 109/109 | FE 67/67 | MB 9/9 + APK | CCB APROBADO",
+      "umbral_optimo": "100% suites PASS, build OK y CCB aprobado",
+      "umbral_aceptable": "100% críticas PASS con observaciones menores documentadas",
+      "umbral_critico": "Cualquier regresión en CI o cambio sin aprobación CCB",
+      "puntaje_normalizado_0_100": 100,
+      "estado": "CUMPLE",
+      "decision_tecnica": "Línea Base 2 apta para evaluación final y dictamen GO/GO condicionado en Fase 10."
+    }
+  ],
+  "perfil_multidimensional_0_100": {
+    "suma_pesos": 1,
+    "indice_global_calidad_0_100": 96.06,
+    "clasificacion": "EXCELENTE (Apto para GO)",
+    "dimensiones": [
+      {
+        "dimension": "Seguridad y Control de Acceso (RBAC + MFA TOTP)",
+        "peso": 0.22,
+        "puntaje": 100,
+        "indicadores_base": "IND-SEG-01",
+        "justificacion": "18/18 pruebas SEC+MFA aprobadas (100%) y contención empírica HTTP 429 en ESC-RL."
+      },
+      {
+        "dimension": "Confiabilidad Operacional y Certificación Cleanroom",
+        "peso": 0.18,
+        "puntaje": 95.83,
+        "indicadores_base": "IND-CON-01, IND-CON-02",
+        "justificacion": "Cleanroom 240/240 (R_inf_95=98.76%) e integridad $0.00; disponibilidad de lab penalizada por inyección densa."
+      },
+      {
+        "dimension": "Verificación Formal e Integridad Transaccional ACID",
+        "peso": 0.18,
+        "puntaje": 100,
+        "indicadores_base": "IND-FOR-01",
+        "justificacion": "Modelo v2 con 0 violaciones, 0 deadlocks y bloqueo HTTP 409 del contraejemplo v1."
+      },
+      {
+        "dimension": "Eficiencia de Desempeño y Carga Concurrente",
+        "peso": 0.16,
+        "puntaje": 99.08,
+        "indicadores_base": "IND-REN-01, IND-REN-02",
+        "justificacion": "425/425 (100%) bajo carga progresiva; P95 cumple SLAs locales con encolamiento esperado en PGlite WASM."
+      },
+      {
+        "dimension": "Mantenibilidad Estructural (CC, IM y Duplicación)",
+        "peso": 0.14,
+        "puntaje": 78.29,
+        "indicadores_base": "IND-MAN-01, IND-MAN-02",
+        "justificacion": "Duplicación baja (2.42%) e IM global moderado (49.86/100); 18 funciones con CC>15 candidatas a refactorización."
+      },
+      {
+        "dimension": "Madurez de Proceso, Densidad de Defectos y GCS/CCB",
+        "peso": 0.12,
+        "puntaje": 100,
+        "indicadores_base": "IND-CAL-01, IND-GCS-01",
+        "justificacion": "0 defectos residuales (DRE=100%), CR-001 aprobado y 100% regresión verde (BE/Web/Mobile)."
+      }
+    ]
+  },
+  "decision_tecnica_integral": {
+    "resumen_ejecutivo": "El producto v2.1.0-BL2 obtiene un Índice Global de Calidad de 96.06/100 (EXCELENTE (Apto para GO)). Destacan Seguridad/MFA (score 100), Verificación Formal ACID (100), Cleanroom (98.76) y Regresión Multiplataforma CCB (100).",
+    "fortalezas_demostradas": [
+      "Cero defectos residuales conocidos en v2.1.0-BL2 (BE 109/109, FE 67/67, MB 9/9 + APK, SEC 12/12, Cleanroom 240/240).",
+      "Integridad contable exacta ($0.00 de diferencia) verificada en Cleanroom, Confiabilidad, Verificación Formal y Carga concurrente (425 req).",
+      "Contención real de seguridad: MFA TOTP RFC 6238, RBAC de 3 roles, revocación token_version y Rate-Limit HTTP 429 verificado empíricamente."
+    ],
+    "acciones_preventivas_prioritarias": [
+      "Refactorizar gradualmente las 18 funciones con CC > 15 (2.33%), priorizando backend/src/finance/service.js#panel (CC=33), mobile/lib/api.dart#send (CC=26) y frontend/src/app/pages/finance/finance.ts#submit (CC=26), y descomponer vistas extensas de Flutter (IM Mobile=39.81).",
+      "Ejecutar monitoreo continuo de disponibilidad y latencia P95 sobre producción (Render + NeonDB PostgreSQL nativo) para certificar disponibilidad natural >= 99.5% fuera de inyección densa de laboratorio.",
+      "Evaluar descarga de hashing bcrypt a pool nativo/worker threads si la concurrencia de logins simultáneos supera 50 sesiones/segundo."
+    ]
+  },
+  "consolidado_fases_bl1_bl2": [
+    {
+      "fase": "Fase 1 — Seguridad",
+      "linea_base": "v2.0.0-BL1",
+      "requisito": "RNF-01",
+      "evidencia": "evidencias/BL1/fase1_seguridad_matrices.json",
+      "resultado_clave": "12/12 casos PASS (4 pos, 8 neg), 67 HTTP reqs",
+      "estado": "CUMPLE"
+    },
+    {
+      "fase": "Fase 2 — Confiabilidad",
+      "linea_base": "v2.0.0-BL1",
+      "requisito": "RNF-05",
+      "evidencia": "evidencias/BL1/fase2_confiabilidad_resumen.json",
+      "resultado_clave": "160/160 ops OK, 4 incidentes, MTTF=2281.158 ms, MTTR=3935.551 ms, A_op=36.694%",
+      "estado": "OBSERVACIÓN"
+    },
+    {
+      "fase": "Fase 3 — Cleanroom",
+      "linea_base": "v2.0.0-BL1",
+      "requisito": "RF-04",
+      "evidencia": "evidencias/BL1/fase3_cleanroom_certificacion.json",
+      "resultado_clave": "240/240 OK (100%), Clopper-Pearson 95%=98.76%, diff=$0.00",
+      "estado": "CUMPLE"
+    },
+    {
+      "fase": "Fase 4 — Esp. Formal",
+      "linea_base": "v2.0.0-BL1",
+      "requisito": "RNF-11",
+      "evidencia": "docs/formal/fase4_especificacion_formal.json",
+      "resultado_clave": "4 contratos, 4 ambigüedades e INC-01 resueltas",
+      "estado": "CUMPLE"
+    },
+    {
+      "fase": "Fase 5 — Verificación",
+      "linea_base": "v2.0.0-BL1",
+      "requisito": "RF-06",
+      "evidencia": "evidencias/BL1/fase5_matriz_verificacion.json",
+      "resultado_clave": "v1: 12 violaciones -> v2: 0 violaciones (48 est/528 trans), 6/6 backend",
+      "estado": "CUMPLE"
+    },
+    {
+      "fase": "Fase 6 — Plan GCS",
+      "linea_base": "v2.0.0-BL1",
+      "requisito": "RNF-13",
+      "evidencia": "docs/proyecto-final/fase6_plan_gcs.json",
+      "resultado_clave": "30 ECS inventariados, matriz RACI y LB-REQ/LB-BUILD/LB-REL",
+      "estado": "CUMPLE"
+    },
+    {
+      "fase": "Fase 7 — Git/Conflictos",
+      "linea_base": "v2.0.1-dev",
+      "requisito": "RNF-13",
+      "evidencia": "evidencias/BL1/fase7_trazabilidad_cambios.json",
+      "resultado_clave": "12 cambios trazables, conflicto real 95cd68c resuelto y verificado",
+      "estado": "CUMPLE"
+    },
+    {
+      "fase": "Fase 8 — CCB y MFA",
+      "linea_base": "v2.1.0-BL2",
+      "requisito": "RF-01",
+      "evidencia": "docs/proyecto-final/fase8_control_cambios_ccb.json",
+      "resultado_clave": "CR-001 APROBADO, BE 109/109, FE 67/67, MB 9 + APK",
+      "estado": "CUMPLE"
+    },
+    {
+      "fase": "Fase 9 — Métricas Código",
+      "linea_base": "v2.1.0-BL2",
+      "requisito": "RNF-10",
+      "evidencia": "evidencias/BL2/fase9_metricas_codigo.json",
+      "resultado_clave": "12.192 KLOC, CC prom=3.62, IM=49.86/100, Dup=2.42%, res=0 def/KLOC",
+      "estado": "OBSERVACIÓN"
+    },
+    {
+      "fase": "Fase 9 — Carga/RateLimit",
+      "linea_base": "v2.1.0-BL2",
+      "requisito": "RNF-06",
+      "evidencia": "evidencias/BL2/fase9_carga_resultados.json",
+      "resultado_clave": "425/425 OK (89.56 req/s), P95 global=804.05 ms, RL 429=15",
+      "estado": "CUMPLE"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+SHA-256 CHECKSUMS — FASE 9 (MÉTRICAS, CARGA Y CALIDAD SOBRE v2.1.0-BL2)
+Generado: 2026-12-27T18:59:22.225Z
+Algoritmo: SHA-256 (crypto.createHash('sha256'), Node.js v25.9.0)
+Responsable: Pablo Fernando Jara Vinueza (pjara9@utmachala.edu.ec)
+
+SHA256                                                           | BYTES      | RUTA
+-------------------------------------------------------------------------------------------------------------------
+42f6f103ce7ffd7f3d2b3a8e49659f634a516802e8a3a5a108a3c05c51085475 |      41410 | scripts/fase9_metricas_codigo.cjs
+f0ab3eae9a63ea57af0a2dfa9bf3c950bce9f8c7814e02711e8ff02ce09c681c |      30746 | scripts/fase9_pruebas_carga.cjs
+ca0a287eaf6ea7d97e0df0f109b5b52272778d915882d58fc63eb3df28f69d12 |      67391 | scripts/fase9_generar_excel.cjs
+fd9c7645cefae639f0b3049a770977e4d5f342acd107551cee1813465b0ffac8 |      97418 | evidencias/BL2/fase9_metricas_codigo.json
+d57e680075720a5c0a0c5bd5d26db01a8c26cb4edd9b034fad89f58c4266fa0d |      12891 | evidencias/BL2/fase9_metricas_modulos.csv
+f9e4e282612a839c95c8ae7ae9b57b0926f8bd19840241b754f5487e0954f414 |      20917 | evidencias/BL2/fase9_carga_resultados.json
+f12f16c90db3bc90807ed90af1323b4661b24f5f8667bab8a31b0397ff3cfb0d |        901 | evidencias/BL2/fase9_carga_escenarios.csv
+e3e8a03f81b0b2011ce08da7fe2abd9d2ab5d0afe56f4f9dbd12ffb4d49f59e3 |       4069 | evidencias/BL2/fase9_ejecucion.txt
+e991067b3034a4ad7495fe0ffe74ae71555a8c2125f2f5b1151c51e66d988095 |      26284 | evidencias/BL2/fase9_evaluacion_calidad.json
+5c85f8c55ddb78b8b5d2a000a1758171983afccd419be3b5f1856cbe78a75baf |      38450 | evidencias/BL2/fase9_metricas_calidad.xlsx
+1a3bfb56734859015e97684a420ac72b1c02d855cc4263418f1d6f4dbffd3e8b |         99 | frontend/src/environments/environment.prod.ts (protegido, inmutable)
+4293c14432d945472112a2e2356bdad192a7f76fb1b9eb8a8a14c1385b187d40 |         83 | frontend/vercel.json (protegido, inmutable)
+
+Total archivos verificados: 12/12 (faltantes: 0)
