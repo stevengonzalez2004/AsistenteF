@@ -7,7 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { nonBlank, passwordChecks, passwordLength, passwordMatchesIdentity, PERSON_NAME, validBirthDate } from '../../core/input-validation';
 import { CURRENCIES } from '../../core/currency.service';
 
-type LoginModo = 'login' | 'registro' | 'recuperar' | 'codigo' | 'nueva';
+type LoginModo = 'login' | 'mfa' | 'registro' | 'recuperar' | 'codigo' | 'nueva';
 @Component({
   selector: 'app-login', imports: [CommonModule, ReactiveFormsModule, GoogleSignin],
   templateUrl: './login.html', styleUrl: './login.css', changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,10 +18,12 @@ export class Login implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private resetToken = '';
+  private mfaToken = '';
   readonly cargando = signal(false);
   readonly error = signal('');
   readonly mensaje = signal('');
   readonly modo = signal<LoginModo>('login');
+  readonly mfaCorreo = signal('');
   readonly correoRecuperacion = signal('');
   readonly verPassword = signal(false);
   readonly monedas = CURRENCIES;
@@ -29,6 +31,9 @@ export class Login implements OnInit {
   readonly form = this.fb.nonNullable.group({
     correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     password: ['', Validators.required],
+  });
+  readonly mfaForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/^\s*(?:\d{6}|[A-Za-z0-9]{4}-[A-Za-z0-9]{4})\s*$/)]],
   });
   readonly registroForm = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, nonBlank, Validators.pattern(PERSON_NAME), Validators.minLength(2), Validators.maxLength(100)]],
@@ -65,8 +70,47 @@ export class Login implements OnInit {
     const { correo, password } = this.form.getRawValue();
     this.cargando.set(true);
     this.auth.login(correo.trim(), password).subscribe({
-      next: () => { this.cargando.set(false); this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : this.auth.isAuditor() ? '/auditoria' : '/panel'); },
+      next: (response) => {
+        this.cargando.set(false);
+        if ('mfa_required' in response && response.mfa_required === true && response.mfa_token) {
+          this.mfaToken = response.mfa_token;
+          this.mfaCorreo.set(response.usuario?.correo || correo.trim());
+          this.mfaForm.reset();
+          this.mensaje.set(response.message || 'Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.');
+          this.modo.set('mfa');
+          return;
+        }
+        this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : this.auth.isAuditor() ? '/auditoria' : '/panel');
+      },
       error: err => this.failure(err, 'No se pudo iniciar sesión.'),
+    });
+  }
+  verificarMfa(): void {
+    if (this.cargando()) return;
+    this.error.set(''); this.mensaje.set('');
+    if (this.mfaForm.invalid) {
+      this.mfaForm.markAllAsTouched();
+      this.error.set('Ingresa un código de 6 dígitos o un código de respaldo (XXXX-XXXX).');
+      return;
+    }
+    if (!this.mfaToken) {
+      this.error.set('La verificación expiró. Vuelve a iniciar sesión.');
+      this.modo.set('login');
+      return;
+    }
+    const code = this.mfaForm.getRawValue().code.trim();
+    this.cargando.set(true);
+    this.auth.verifyMfaLogin(this.mfaToken, code).subscribe({
+      next: () => {
+        this.cargando.set(false);
+        this.mfaToken = '';
+        this.mfaCorreo.set('');
+        this.mfaForm.reset();
+        this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : this.auth.isAuditor() ? '/auditoria' : '/panel');
+      },
+      error: err => this.failure(err, err?.status === 401
+        ? 'Código inválido o expirado. Verifica el código e inténtalo de nuevo.'
+        : 'No se pudo verificar el código.'),
     });
   }
   mostrarRegistro(): void { this.clearFlow('registro'); this.registroForm.patchValue({ correo: this.form.controls.correo.value }); }
@@ -74,7 +118,8 @@ export class Login implements OnInit {
   mostrarLogin(): void { this.clearFlow('login'); }
   private clearFlow(mode: LoginModo): void {
     this.error.set(''); this.mensaje.set(''); this.modo.set(mode); this.resetToken = '';
-    this.codigoForm.reset(); this.nuevaPasswordForm.reset();
+    this.mfaToken = ''; this.mfaCorreo.set('');
+    this.mfaForm.reset(); this.codigoForm.reset(); this.nuevaPasswordForm.reset();
   }
   registrar(): void {
     if (this.cargando()) return;

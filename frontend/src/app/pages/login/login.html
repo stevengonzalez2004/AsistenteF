@@ -6,7 +6,7 @@
     <ul class="intro-features"><li>Carteras multidivisa</li><li>Presupuestos y metas</li><li>Gastos compartidos</li></ul>
   </section>
   <section class="login-panel" aria-label="Acceso al asistente financiero">
-    <div class="brand-block"><img class="mark" src="favicon.svg" alt="" width="44" height="44"><div><h2>{{ modo() === 'registro' ? 'Crea tu cuenta' : modo() === 'login' ? 'Bienvenido' : 'Recupera tu acceso' }}</h2><p>Tus finanzas, organizadas en tu propia cuenta.</p></div></div>
+    <div class="brand-block"><img class="mark" src="favicon.svg" alt="" width="44" height="44"><div><h2>{{ modo() === 'registro' ? 'Crea tu cuenta' : modo() === 'login' ? 'Bienvenido' : modo() === 'mfa' ? 'Verificación en dos pasos' : 'Recupera tu acceso' }}</h2><p>Tus finanzas, organizadas en tu propia cuenta.</p></div></div>
     <p *ngIf="mensaje()" class="alert success" role="status">{{ mensaje() }}</p>
     <p *ngIf="error()" class="alert" role="alert">{{ error() }}</p>
     @if(modo() === 'login'){<app-google-signin />}
@@ -17,6 +17,14 @@
       <button type="submit" [disabled]="cargando()">{{ cargando() ? 'Entrando…' : 'Entrar' }}</button>
       <button class="link-btn" type="button" (click)="mostrarRegistro()">Crear una cuenta</button>
       <button class="link-btn" type="button" (click)="mostrarRecuperacion()">Olvidé mi contraseña</button>
+    </form>
+    <form *ngIf="modo() === 'mfa'" [formGroup]="mfaForm" (ngSubmit)="verificarMfa()" class="login-form" aria-label="Verificación en dos pasos">
+      <p class="helper" id="mfa-help">Ingresa el código TOTP de 6 dígitos de tu aplicación autenticadora o un código de respaldo con formato XXXX-XXXX<span *ngIf="mfaCorreo()"> para {{ mfaCorreo() }}</span>.</p>
+      <label for="mfa-code">Código de verificación</label>
+      <input id="mfa-code" type="text" formControlName="code" autocomplete="one-time-code" placeholder="123456 o XXXX-XXXX" maxlength="12" aria-describedby="mfa-help" />
+      <span class="field-error" *ngIf="mfaForm.controls.code.touched && mfaForm.controls.code.invalid">Ingresa un código de 6 dígitos o un código de respaldo (XXXX-XXXX).</span>
+      <button type="submit" [disabled]="cargando()">{{ cargando() ? 'Verificando…' : 'Verificar' }}</button>
+      <button class="link-btn" type="button" (click)="mostrarLogin()">Volver a iniciar sesión</button>
     </form>
     <form *ngIf="modo() === 'registro'" [formGroup]="registroForm" (ngSubmit)="registrar()" class="login-form">
       <label for="register-name">Nombre</label><input id="register-name" formControlName="nombre" autocomplete="name" minlength="2" maxlength="100" (beforeinput)="soloLetras($event)" />

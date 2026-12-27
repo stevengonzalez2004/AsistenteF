@@ -1,11 +1,12 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, NgZone, OnInit, signal } from '@angular/core';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { UsuarioPerfil } from '../../core/models';
+import { MfaSetupResponse, UsuarioPerfil } from '../../core/models';
 import { SnackbarService } from '../../core/snackbar.service';
 import { nonBlank, passwordLength, PERSON_NAME } from '../../core/input-validation';
 
@@ -38,6 +39,7 @@ export class Perfil implements OnInit {
   private readonly snackbar = inject(SnackbarService);
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly usuario = this.auth.usuario;
   readonly miPerfil = signal<UsuarioPerfil | null>(null);
@@ -50,6 +52,22 @@ export class Perfil implements OnInit {
   readonly verPassword = signal(false);
   readonly subiendoFoto = signal(false);
   readonly fotoSeleccionadaBase64 = signal<string | null>(null);
+
+  readonly mfaSetupData = signal<MfaSetupResponse | null>(null);
+  readonly mfaRecoveryCodes = signal<string[]>([]);
+  readonly mfaIniciando = signal(false);
+  readonly mfaVerificando = signal(false);
+  readonly mfaDesactivando = signal(false);
+  readonly mfaError = signal('');
+
+  get mfaEnabled(): boolean {
+    return Boolean(this.miPerfil()?.mfa_enabled ?? this.usuario()?.mfa_enabled);
+  }
+
+  get mfaOtpauthSafeUrl(): SafeUrl | null {
+    const uri = this.mfaSetupData()?.otpauth_uri || '';
+    return uri.startsWith('otpauth://totp/') ? this.sanitizer.bypassSecurityTrustUrl(uri) : null;
+  }
 
   get fotoGuardada(): string | null {
     return (
@@ -155,6 +173,15 @@ export class Perfil implements OnInit {
     },
     { validators: [coincidenPasswordsValidator] }
   );
+
+  readonly mfaVerifyForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/^\s*\d{6}\s*$/)]],
+  });
+
+  readonly mfaDisableForm = this.fb.nonNullable.group({
+    password: ['', Validators.required],
+    code: ['', [Validators.required, Validators.pattern(/^\s*(?:\d{6}|[A-Za-z0-9]{4}-[A-Za-z0-9]{4})\s*$/)]],
+  });
 
   ngOnInit(): void {
     this.cargarPerfil();
@@ -359,5 +386,126 @@ export class Perfil implements OnInit {
       return (primera + ultima).toUpperCase();
     }
     return (this.usuario()?.correo?.[0] ?? '?').toUpperCase();
+  }
+
+  iniciarSetupMfa(): void {
+    if (this.auth.isAuditor?.() || this.mfaIniciando()) return;
+    this.mfaError.set('');
+    this.mfaRecoveryCodes.set([]);
+    this.mfaIniciando.set(true);
+    this.cdr.markForCheck();
+    this.api.iniciarSetupMfa().subscribe({
+      next: (res) => {
+        this.mfaIniciando.set(false);
+        this.mfaSetupData.set(res);
+        this.mfaVerifyForm.reset();
+        this.cdr.markForCheck();
+      },
+      error: (err: any) => {
+        this.mfaIniciando.set(false);
+        const msg = err?.error?.message || 'No se pudo iniciar la configuración de verificación en dos pasos.';
+        this.mfaError.set(msg);
+        this.snackbar.error(msg);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  cancelarSetupMfa(): void {
+    this.mfaSetupData.set(null);
+    this.mfaError.set('');
+    this.mfaVerifyForm.reset();
+    this.cdr.markForCheck();
+  }
+
+  confirmarSetupMfa(): void {
+    if (this.auth.isAuditor?.() || this.mfaVerificando()) return;
+    this.mfaError.set('');
+    if (this.mfaVerifyForm.invalid) {
+      this.mfaVerifyForm.markAllAsTouched();
+      this.mfaError.set('Ingresa un código TOTP de 6 dígitos.');
+      return;
+    }
+    const code = this.mfaVerifyForm.getRawValue().code.trim();
+    this.mfaVerificando.set(true);
+    this.cdr.markForCheck();
+    this.api.confirmarSetupMfa(code).subscribe({
+      next: (res) => {
+        this.mfaVerificando.set(false);
+        this.mfaSetupData.set(null);
+        this.mfaVerifyForm.reset();
+        this.mfaRecoveryCodes.set(res.recovery_codes || []);
+        const actual = this.miPerfil();
+        if (actual) this.miPerfil.set({ ...actual, mfa_enabled: true });
+        this.auth.actualizarUsuarioLocal?.({ mfa_enabled: true });
+        this.snackbar.exito('Verificación en dos pasos (MFA) activada.');
+        this.cdr.markForCheck();
+      },
+      error: (err: any) => {
+        this.mfaVerificando.set(false);
+        const msg = err?.error?.message || (err?.status === 401
+          ? 'Código inválido. Verifica el código de 6 dígitos e inténtalo de nuevo.'
+          : 'No se pudo confirmar la activación de MFA.');
+        this.mfaError.set(msg);
+        this.snackbar.error(msg);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  desactivarMfa(): void {
+    if (this.auth.isAuditor?.() || this.mfaDesactivando()) return;
+    this.mfaError.set('');
+    if (this.mfaDisableForm.invalid) {
+      this.mfaDisableForm.markAllAsTouched();
+      this.mfaError.set('Ingresa tu contraseña y un código TOTP de 6 dígitos o código de respaldo.');
+      return;
+    }
+    const { password, code } = this.mfaDisableForm.getRawValue();
+    this.mfaDesactivando.set(true);
+    this.cdr.markForCheck();
+    this.api.desactivarMfa(password, code.trim()).subscribe({
+      next: () => {
+        this.mfaDesactivando.set(false);
+        this.mfaDisableForm.reset();
+        this.mfaSetupData.set(null);
+        this.mfaRecoveryCodes.set([]);
+        const actual = this.miPerfil();
+        if (actual) this.miPerfil.set({ ...actual, mfa_enabled: false });
+        this.auth.actualizarUsuarioLocal?.({ mfa_enabled: false });
+        this.snackbar.exito('Verificación en dos pasos (MFA) desactivada.');
+        this.cdr.markForCheck();
+      },
+      error: (err: any) => {
+        this.mfaDesactivando.set(false);
+        const msg = err?.error?.message || (err?.status === 401
+          ? 'Contraseña o código inválido.'
+          : 'No se pudo desactivar la verificación en dos pasos.');
+        this.mfaError.set(msg);
+        this.snackbar.error(msg);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  cerrarRecoveryCodes(): void {
+    this.mfaRecoveryCodes.set([]);
+    this.cdr.markForCheck();
+  }
+
+  copiarRecoveryCodes(): void {
+    this.copiarTexto(this.mfaRecoveryCodes().join('\n'), 'Códigos de respaldo');
+  }
+
+  copiarTexto(valor: string, etiqueta: string): void {
+    if (!valor) return;
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(valor).then(
+        () => this.snackbar.exito(`${etiqueta} copiado al portapapeles.`),
+        () => this.snackbar.error(`No se pudo copiar ${etiqueta.toLowerCase()}.`),
+      );
+    } else {
+      this.snackbar.error('Tu navegador no permite copiar automáticamente.');
+    }
   }
 }

@@ -35,6 +35,7 @@ extension _Other on _HomeState {
       },
       'Cuenta': {
         'Perfil': Icons.person_outline,
+        if (!isAuditor) 'Seguridad MFA': Icons.verified_user_outlined,
         'Configuración': Icons.settings_outlined,
       },
     }.entries) ...[
@@ -69,9 +70,26 @@ extension _Other on _HomeState {
   }
   List<Widget> personalInfo() => [
     tile(profile['nombre'], profile['correo'], icon: Icons.person_outline),
+    if (!isAuditor)
+      tile(
+        'Verificación en dos pasos (MFA)',
+        profile['mfa_enabled'] == true ? 'Activada' : 'Desactivada',
+        icon: profile['mfa_enabled'] == true
+            ? Icons.verified_user
+            : Icons.security_outlined,
+        tap: () => go('Seguridad MFA'),
+      ),
     if (!isAuditor) action('Editar perfil', () => update(false)),
     if (!isAuditor) action('Cambiar contraseña', () => update(true)),
     action('Cerrar sesión', logout),
+  ];
+
+  List<Widget> mfaSection() => [
+    MfaSettingsView(
+      session: s,
+      enabled: profile['mfa_enabled'] == true,
+      onChanged: setMfaEnabled,
+    ),
   ];
   Future<void> update(bool password) async {
     if (isAuditor) return;
@@ -130,6 +148,15 @@ extension _Other on _HomeState {
           'finanzas/preferencias',
           method: 'PATCH',
         ),
+      ),
+    if (!isAuditor)
+      tile(
+        'Verificación en dos pasos (MFA)',
+        profile['mfa_enabled'] == true ? 'Activada' : 'Desactivada',
+        icon: profile['mfa_enabled'] == true
+            ? Icons.verified_user
+            : Icons.security_outlined,
+        tap: () => go('Seguridad MFA'),
       ),
     if (!isAuditor) action('Cambiar contraseña', () => update(true)),
     action('Cerrar sesión', logout),

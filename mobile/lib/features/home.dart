@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../services/session.dart';
 import '../shared/fields.dart';
+import 'mfa.dart';
 part 'dashboard.dart';
 part 'operations.dart';
 part 'spaces.dart';
@@ -160,6 +161,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final history = rows(result[1]).toList();
     final options = rows(result[2]).toList();
     profile = user;
+    s.setProfile(user);
     panel = next;
     movements = history;
     categories = options;
@@ -217,6 +219,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Future<void> refresh() => run(load);
   void toggleAmounts() => setState(() => hidden = !hidden);
+  void setMfaEnabled(bool enabled) => setState(() {
+    profile = {...profile, 'mfa_enabled': enabled};
+    s.setProfile(profile);
+  });
   void filter(String value) => setState(() => search = value);
   void go(String name) {
     setState(() {
@@ -532,6 +538,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     'Notificaciones' => notices(),
     'Asistente' => assistant(),
     'Perfil' => personalInfo(),
+    'Seguridad MFA' => isAuditor ? settings() : mfaSection(),
     _ => settings(),
   };
   @override

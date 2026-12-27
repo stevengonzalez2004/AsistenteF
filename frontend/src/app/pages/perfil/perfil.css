@@ -73,6 +73,28 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .status-chip{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:650;background:var(--app-bg-card);color:var(--af-muted);border:1px solid var(--af-border)}
 .status-chip.linked{background:var(--af-accent-soft);color:var(--af-accent);border-color:transparent}
 
+/* MFA */
+.section-card-spaced{margin-top:16px}
+.mfa-header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.mfa-start-actions{justify-content:flex-start}
+.mfa-alert{margin:0 0 16px;padding:12px 16px;border-radius:10px;font-size:.875rem;border:1px solid currentColor}
+.mfa-alert-error{background:var(--af-danger-soft);color:var(--af-danger)}
+.mfa-setup-box,.mfa-recovery-box{display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--af-border);border-radius:12px;background:var(--af-soft);margin-bottom:16px}
+.mfa-setup-box h3,.mfa-recovery-box h3{margin:0;font-size:.9375rem;font-weight:650}
+.mfa-recovery-box{border-color:var(--af-accent)}
+.mfa-recovery-box p{margin:0;font-size:.875rem;color:var(--af-muted);line-height:1.5}
+.mfa-secret-row{display:flex;flex-direction:column;gap:6px}
+.mfa-label{font-size:.8125rem;font-weight:650;color:var(--af-muted)}
+.mfa-copy-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mfa-code-value{display:inline-block;padding:8px 12px;border-radius:8px;background:var(--app-bg-card);border:1px solid var(--af-border);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.875rem;word-break:break-all;user-select:all}
+.mfa-uri-value{max-width:100%;font-size:.8125rem}
+.mfa-otpauth-link{font-size:.8125rem;color:var(--af-accent);text-decoration:underline;align-self:flex-start}
+.mfa-codes-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.mfa-codes-grid li code{display:block;text-align:center;padding:8px 10px;border-radius:8px;background:var(--app-bg-card);border:1px solid var(--af-border);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:650;font-size:.875rem}
+.mfa-actions-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.mfa-confirm-form{padding-top:12px;border-top:1px solid var(--af-border)}
+.mfa-disable-form{margin-top:8px}
+
 @media (max-width:600px){
   .perfil-page{padding:20px 16px 40px}
   .perfil-hero-card{flex-direction:column;align-items:flex-start;padding:20px}

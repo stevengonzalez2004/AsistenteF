@@ -13,12 +13,53 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   String message = '';
   bool busy = false;
-  final email = TextEditingController(), password = TextEditingController();
+  MfaRequired? mfaChallenge;
+  final email = TextEditingController(),
+      password = TextEditingController(),
+      mfaCode = TextEditingController();
   @override
   void dispose() {
     email.dispose();
     password.dispose();
+    mfaCode.dispose();
     super.dispose();
+  }
+
+  void cancelMfa() {
+    if (busy) return;
+    setState(() {
+      mfaChallenge = null;
+      mfaCode.clear();
+      message = '';
+    });
+  }
+
+  Future<void> verifyMfa() async {
+    final challenge = mfaChallenge;
+    if (busy || challenge == null) return;
+    setState(() {
+      busy = true;
+      message = '';
+    });
+    try {
+      final code = mfaCode.text.trim();
+      if (code.isEmpty) {
+        throw 'Ingresa el código de 6 dígitos o de respaldo.';
+      }
+      await widget.session.verifyMfa(challenge.mfaToken, code);
+      password.clear();
+      mfaCode.clear();
+      mfaChallenge = null;
+      widget.done();
+    } catch (e) {
+      message = e.toString();
+    } finally {
+      if (mounted) {
+        setState(() {
+          busy = false;
+        });
+      }
+    }
   }
 
   Future<void> send(int mode) async {
@@ -79,6 +120,10 @@ class _LoginState extends State<Login> {
         'resetToken': res['resetToken'],
       });
       message = 'Contraseña actualizada.';
+    } on MfaRequired catch (mfa) {
+      mfaChallenge = mfa;
+      mfaCode.clear();
+      message = mfa.message;
     } catch (e) {
       message = e.toString();
     } finally {
@@ -115,49 +160,86 @@ class _LoginState extends State<Login> {
                 ),
                 const SizedBox(height: 30),
                 Text(
-                  'Mis finanzas',
+                  mfaChallenge != null
+                      ? 'Verificación en dos pasos'
+                      : 'Mis finanzas',
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const Text('Inicia sesión para consultar tus cuentas.'),
+                Text(
+                  mfaChallenge != null
+                      ? (mfaChallenge!.correo != null
+                            ? 'Cuenta: ${mfaChallenge!.correo}'
+                            : 'Confirma tu identidad para continuar.')
+                      : 'Inicia sesión para consultar tus cuentas.',
+                ),
                 const SizedBox(height: 32),
-                TextField(
-                  controller: email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Correo',
-                    prefixIcon: Icon(Icons.mail_outline),
+                if (mfaChallenge != null) ...[
+                  TextField(
+                    controller: mfaCode,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => verifyMfa(),
+                    decoration: const InputDecoration(
+                      labelText: 'Código de 6 dígitos o de respaldo',
+                      prefixIcon: Icon(Icons.verified_user_outlined),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: password,
-                  obscureText: true,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  decoration: const InputDecoration(
-                    labelText: 'Contraseña',
-                    prefixIcon: Icon(Icons.lock_outline),
+                  const SizedBox(height: 16),
+                  if (message.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(message),
+                    ),
+                  if (busy) const LinearProgressIndicator(),
+                  FilledButton(
+                    onPressed: busy ? null : verifyMfa,
+                    child: const Text('Verificar'),
                   ),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => send(2),
-                    child: const Text('Olvidé mi contraseña'),
+                  TextButton(
+                    onPressed: busy ? null : cancelMfa,
+                    child: const Text('Cancelar y volver'),
                   ),
-                ),
-                if (message.isNotEmpty) Text(message),
-                if (busy) const LinearProgressIndicator(),
-                FilledButton(
-                  onPressed: busy ? null : () => send(0),
-                  child: const Text('Ingresar'),
-                ),
-                TextButton(
-                  onPressed: () => send(1),
-                  child: const Text('Crear cuenta'),
-                ),
+                ] else ...[
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Correo',
+                      prefixIcon: Icon(Icons.mail_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: const InputDecoration(
+                      labelText: 'Contraseña',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => send(2),
+                      child: const Text('Olvidé mi contraseña'),
+                    ),
+                  ),
+                  if (message.isNotEmpty) Text(message),
+                  if (busy) const LinearProgressIndicator(),
+                  FilledButton(
+                    onPressed: busy ? null : () => send(0),
+                    child: const Text('Ingresar'),
+                  ),
+                  TextButton(
+                    onPressed: () => send(1),
+                    child: const Text('Crear cuenta'),
+                  ),
+                ],
               ],
             ),
           ),

@@ -18,9 +18,27 @@ class DeviceVault implements Vault {
       storage.write(key: scope(name), value: value);
 }
 
+class MfaRequired implements Exception {
+  final String mfaToken;
+  final String message;
+  final String? correo;
+  final RecordData? usuario;
+
+  const MfaRequired({
+    required this.mfaToken,
+    required this.message,
+    this.correo,
+    this.usuario,
+  });
+
+  @override
+  String toString() => message;
+}
+
 class Session {
   final Api api;
   final Vault vault;
+  RecordData? profile;
   Session(this.api, this.vault) {
     api.onTokensUpdated = (token, refreshToken) async {
       await vault.set('session', token);
@@ -29,6 +47,14 @@ class Session {
   }
   String pendingKey = '';
   bool sending = false;
+  bool get mfaEnabled => profile?['mfa_enabled'] == true;
+  bool get isAuditor =>
+      (profile?['rol'] ?? '').toString().toUpperCase() == 'AUDITOR';
+
+  void setProfile(RecordData? value) {
+    profile = value == null ? null : Map<String, dynamic>.from(value);
+  }
+
   Future<void> restore() async {
     api.token = await vault.get('session');
     api.refreshToken = await vault.get('refresh_session');
@@ -37,20 +63,96 @@ class Session {
   Future<void> clear() async {
     api.token = null;
     api.refreshToken = null;
+    profile = null;
     await vault.set('session', null);
     await vault.set('refresh_session', null);
   }
 
-  Future<void> login(RecordData input) async {
-    final result = await api.call('auth/login', input);
-    if (result['token'] is! String || result['token'].isEmpty) {
+  Future<void> _persistLogin(RecordData result) async {
+    final token = result['token'];
+    if (token is! String || token.isEmpty) {
       throw 'Respuesta de sesión inválida.';
     }
-    api.token = result['token'];
+    api.token = token;
     final rt = result['refreshToken'];
     api.refreshToken = (rt is String && rt.isNotEmpty) ? rt : null;
+    final usuario = result['usuario'];
+    if (usuario is RecordData) {
+      profile = Map<String, dynamic>.from(usuario);
+    }
     await vault.set('session', api.token);
     await vault.set('refresh_session', api.refreshToken);
+  }
+
+  Future<void> login(RecordData input) async {
+    final result = await api.call('auth/login', input);
+    if (result['mfa_required'] == true) {
+      final mfaToken = result['mfa_token'];
+      if (mfaToken is! String || mfaToken.isEmpty) {
+        throw 'Respuesta de verificación MFA inválida.';
+      }
+      final usuario = result['usuario'] is RecordData
+          ? Map<String, dynamic>.from(result['usuario'] as RecordData)
+          : null;
+      final correo = usuario?['correo'] is String
+          ? usuario!['correo'] as String
+          : (input['correo'] is String ? input['correo'] as String : null);
+      final message =
+          result['message'] is String &&
+              (result['message'] as String).isNotEmpty
+          ? result['message'] as String
+          : 'Ingresa el código de verificación en dos pasos.';
+      throw MfaRequired(
+        mfaToken: mfaToken,
+        message: message,
+        correo: correo,
+        usuario: usuario,
+      );
+    }
+    await _persistLogin(result);
+  }
+
+  Future<void> verifyMfa(String mfaToken, String code) async {
+    final result = await api.call('auth/mfa/verify-login', {
+      'mfa_token': mfaToken,
+      'code': code.trim(),
+    });
+    await _persistLogin(result);
+  }
+
+  Future<RecordData> setupMfa() async {
+    final result = await api.call('auth/mfa/setup', {});
+    if (result['secret_base32'] is! String ||
+        result['otpauth_uri'] is! String) {
+      throw 'Respuesta de configuración MFA inválida.';
+    }
+    return result;
+  }
+
+  Future<List<String>> verifySetupMfa(String code) async {
+    final result = await api.call('auth/mfa/verify-setup', {
+      'code': code.trim(),
+    });
+    if (result['mfa_enabled'] != true) {
+      throw 'No se pudo activar la verificación en dos pasos.';
+    }
+    profile = {...?profile, 'mfa_enabled': true};
+    final rawCodes = result['recovery_codes'];
+    if (rawCodes is List) {
+      return rawCodes.map((e) => e.toString()).toList();
+    }
+    return const [];
+  }
+
+  Future<void> disableMfa(String password, String code) async {
+    final result = await api.call('auth/mfa/disable', {
+      'password': password,
+      'code': code.trim(),
+    });
+    if (result['mfa_enabled'] == true) {
+      throw 'No se pudo desactivar la verificación en dos pasos.';
+    }
+    profile = {...?profile, 'mfa_enabled': false};
   }
 
   Future<RecordData?> pending() async {

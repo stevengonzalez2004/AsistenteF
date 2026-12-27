@@ -138,6 +138,7 @@ class Api {
     final uri = Uri.parse('$_effectiveBase/$path');
     _validateUri(uri);
     final usedToken = token;
+    final isMfaRoute = path == 'auth/mfa' || path.startsWith('auth/mfa/');
     final isAuthRoute = path.startsWith('auth/');
     var shouldRetry = false;
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
@@ -154,6 +155,20 @@ class Api {
       }
       final res = await req.close();
       if (res.statusCode == 401) {
+        if (isMfaRoute) {
+          var message = 'Código o verificación MFA inválidos.';
+          try {
+            final decoded = jsonDecode(
+              await res.transform(utf8.decoder).join(),
+            );
+            if (decoded is RecordData &&
+                decoded['message'] is String &&
+                (decoded['message'] as String).isNotEmpty) {
+              message = decoded['message'] as String;
+            }
+          } catch (_) {}
+          throw Rejected(message);
+        }
         if (isAuthRoute) {
           if (path == 'auth/login') {
             token = null;

@@ -293,6 +293,244 @@ void main() {
       expect(find.text('Auditoría'), findsWidgets);
     },
   );
+
+  testWidgets(
+    'MFA login recibe mfa_required, tolera código inválido y completa verify-login',
+    (t) async {
+      final api = _MfaFake();
+      final vault = Memory();
+      await t.pumpWidget(Finanzas(api: api, vault: vault));
+      await t.pumpAndSettle();
+
+      await t.enterText(find.byType(TextField).first, 'mfa@example.test');
+      await t.enterText(find.byType(TextField).last, 'ClaveSegura1!');
+      await t.tap(find.text('Ingresar'));
+      await t.pumpAndSettle();
+
+      // No se debe haber persistido sesión tras mfa_required: true.
+      expect(api.token, isNull);
+      expect(await vault.get('session'), isNull);
+      expect(find.text('Verificación en dos pasos'), findsOneWidget);
+      expect(find.textContaining('mfa@example.test'), findsOneWidget);
+
+      // Código inválido mantiene el paso MFA sin perder estado.
+      await t.enterText(find.byType(TextField).first, '000000');
+      await t.tap(find.text('Verificar'));
+      await t.pumpAndSettle();
+      expect(find.text('Código MFA inválido.'), findsOneWidget);
+      expect(find.text('Verificación en dos pasos'), findsOneWidget);
+      expect(api.token, isNull);
+
+      // Código válido completa verify-login y entra a Inicio.
+      await t.enterText(find.byType(TextField).first, '123456');
+      await t.tap(find.text('Verificar'));
+      await t.pumpAndSettle();
+      expect(api.token, 'jwt-mfa-ok');
+      expect(await vault.get('session'), 'jwt-mfa-ok');
+      expect(await vault.get('refresh_session'), 'rt-mfa-ok');
+      expect(find.text('USD 20.00'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MFA setup muestra secreto, códigos de respaldo y no cierra sesión ante 401',
+    (t) async {
+      final api = _MfaFake();
+      final vault = Memory();
+      await vault.set('session', 'jwt-active');
+      await vault.set('refresh_session', 'rt-active');
+      await t.pumpWidget(Finanzas(api: api, vault: vault));
+      await t.pumpAndSettle();
+
+      await t.tap(find.byIcon(Icons.grid_view));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Seguridad MFA'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.tap(find.text('Seguridad MFA'));
+      await t.pumpAndSettle();
+
+      expect(find.text('Verificación en dos pasos (MFA)'), findsOneWidget);
+      expect(find.text('Desactivada'), findsWidgets);
+
+      await t.tap(find.text('Activar verificación en dos pasos'));
+      await t.pumpAndSettle();
+      expect(find.text('JBSWY3DPEHPK3PXP'), findsOneWidget);
+      expect(
+        find.textContaining('otpauth://totp/AsistenteFinanciero:'),
+        findsOneWidget,
+      );
+
+      // Código inválido simulado como Rejected (401 de auth/mfa/verify-setup).
+      await t.enterText(find.byType(TextField).first, '999999');
+      await t.scrollUntilVisible(
+        find.text('Verificar y activar'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.ensureVisible(find.text('Verificar y activar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Verificar y activar'));
+      await t.pumpAndSettle();
+      expect(find.text('Código TOTP incorrecto.'), findsOneWidget);
+      expect(api.token, 'jwt-active');
+      expect(await vault.get('session'), 'jwt-active');
+      expect(find.text('JBSWY3DPEHPK3PXP'), findsOneWidget);
+
+      // Código válido activa MFA y muestra los 8 códigos de respaldo.
+      await t.enterText(find.byType(TextField).first, '654321');
+      await t.ensureVisible(find.text('Verificar y activar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Verificar y activar'));
+      await t.pumpAndSettle();
+      expect(find.text('Activada'), findsWidgets);
+      expect(find.text('Códigos de respaldo'), findsOneWidget);
+      for (final code in _MfaFake.recoveryCodes) {
+        expect(find.text(code), findsOneWidget);
+      }
+      expect(api.mfaEnabled, isTrue);
+    },
+  );
+
+  test(
+    'HTTP 401 en auth/mfa/verify-setup lanza Rejected sin limpiar tokens ni refrescar',
+    () => HttpOverrides.runWithHttpOverrides(() async {
+      final server = await HttpServer.bind('127.0.0.1', 0);
+      addTearDown(() => server.close(force: true));
+
+      var refreshCalls = 0;
+      server.listen((req) async {
+        await utf8.decoder.bind(req).join();
+        req.response.headers.contentType = ContentType.json;
+        if (req.uri.path == '/api/auth/refresh') {
+          refreshCalls++;
+          req.response.statusCode = 200;
+          req.response.write(jsonEncode({'token': 'should-not-happen'}));
+        } else if (req.uri.path == '/api/auth/mfa/verify-setup') {
+          req.response.statusCode = 401;
+          req.response.write(
+            jsonEncode({'success': false, 'message': 'Código TOTP inválido.'}),
+          );
+        } else {
+          req.response.statusCode = 404;
+          req.response.write(jsonEncode({'success': false}));
+        }
+        await req.response.close();
+      });
+
+      final vault = Memory();
+      final api = Api(baseUrl: 'http://127.0.0.1:${server.port}/api');
+      final session = Session(api, vault);
+      api.token = 'jwt-keep-alive';
+      api.refreshToken = 'rt-keep-alive';
+      await vault.set('session', api.token);
+      await vault.set('refresh_session', api.refreshToken);
+
+      await expectLater(
+        session.verifySetupMfa('000000'),
+        throwsA(
+          isA<Rejected>().having(
+            (e) => e.message,
+            'message',
+            'Código TOTP inválido.',
+          ),
+        ),
+      );
+      expect(refreshCalls, 0);
+      expect(api.token, 'jwt-keep-alive');
+      expect(api.refreshToken, 'rt-keep-alive');
+      expect(await vault.get('session'), 'jwt-keep-alive');
+      expect(await vault.get('refresh_session'), 'rt-keep-alive');
+    }, _RealHttpOverrides()),
+  );
+}
+
+class _MfaFake extends Fake {
+  static const recoveryCodes = [
+    'AAAA-1111',
+    'BBBB-2222',
+    'CCCC-3333',
+    'DDDD-4444',
+    'EEEE-5555',
+    'FFFF-6666',
+    'GGGG-7777',
+    'HHHH-8888',
+  ];
+
+  bool mfaEnabled = false;
+
+  @override
+  Future<RecordData> call(String path, [RecordData? body]) async {
+    if (path == 'auth/login') {
+      return {
+        'mfa_required': true,
+        'mfa_token': 'temp-mfa-jwt',
+        'message': 'Ingresa tu código de verificación en dos pasos.',
+        'usuario': {
+          'id': 4,
+          'correo': body?['correo'] ?? 'mfa@example.test',
+          'rol': 'USUARIO',
+        },
+      };
+    }
+    if (path == 'auth/mfa/verify-login') {
+      if (body?['code'] != '123456') {
+        throw Rejected('Código MFA inválido.');
+      }
+      mfaEnabled = true;
+      return {
+        'token': 'jwt-mfa-ok',
+        'refreshToken': 'rt-mfa-ok',
+        'usuario': {
+          'id': 4,
+          'nombre': 'Prueba',
+          'correo': 'mfa@example.test',
+          'rol': 'USUARIO',
+          'mfa_enabled': true,
+        },
+      };
+    }
+    if (path == 'auth/mfa/setup') {
+      return {
+        'success': true,
+        'secret_base32': 'JBSWY3DPEHPK3PXP',
+        'otpauth_uri':
+            'otpauth://totp/AsistenteFinanciero:prueba@example.test?secret=JBSWY3DPEHPK3PXP&issuer=AsistenteFinanciero',
+        'issuer': 'AsistenteFinanciero',
+      };
+    }
+    if (path == 'auth/mfa/verify-setup') {
+      if (body?['code'] != '654321') {
+        throw Rejected('Código TOTP incorrecto.');
+      }
+      mfaEnabled = true;
+      return {
+        'success': true,
+        'mfa_enabled': true,
+        'recovery_codes': recoveryCodes,
+      };
+    }
+    if (path == 'auth/mfa/disable') {
+      if (body?['code'] != '654321') {
+        throw Rejected('Código inválido.');
+      }
+      mfaEnabled = false;
+      return {'success': true, 'mfa_enabled': false, 'message': 'Desactivada'};
+    }
+    if (path == 'usuarios/me/perfil') {
+      return {
+        'id': 4,
+        'nombre': 'Prueba',
+        'correo': 'prueba@example.test',
+        'rol': 'USUARIO',
+        'moneda': 'USD',
+        'mfa_enabled': mfaEnabled,
+      };
+    }
+    return super.call(path, body);
+  }
 }
 
 class _RealHttpOverrides extends HttpOverrides {}

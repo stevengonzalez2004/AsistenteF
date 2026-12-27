@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import {
   ApiResponse,
@@ -14,6 +14,9 @@ import {
   IaRespuesta,
   ListarMovimientosGlobalesParams,
   ListarUsuariosParams,
+  MfaDisableResponse,
+  MfaSetupResponse,
+  MfaVerifySetupResponse,
   Movimiento,
   MovimientoGlobal,
   MovimientoPayload,
@@ -80,6 +83,36 @@ export class ApiService {
 
   eliminarAvatarCloudinary(): Observable<{ success: boolean; message: string; fotoUrl: null }> {
     return this.http.delete<{ success: boolean; message: string; fotoUrl: null }>(`${API_URL}/usuarios/me/avatar`);
+  }
+
+  // ==========================================
+  // AUTENTICACIÓN DE DOS PASOS (MFA)
+  // El interceptor omite /auth/*, por eso se envía el header Authorization explícitamente.
+  // ==========================================
+
+  private mfaAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('asistente_financiero_token') || '';
+    return new HttpHeaders(token ? { Authorization: `Bearer ${token}` } : {});
+  }
+
+  iniciarSetupMfa(): Observable<MfaSetupResponse> {
+    return this.http.post<MfaSetupResponse>(`${API_URL}/auth/mfa/setup`, {}, { headers: this.mfaAuthHeaders() });
+  }
+
+  confirmarSetupMfa(code: string): Observable<MfaVerifySetupResponse> {
+    return this.http.post<MfaVerifySetupResponse>(
+      `${API_URL}/auth/mfa/verify-setup`,
+      { code },
+      { headers: this.mfaAuthHeaders() },
+    );
+  }
+
+  desactivarMfa(password: string, code: string): Observable<MfaDisableResponse> {
+    return this.http.post<MfaDisableResponse>(
+      `${API_URL}/auth/mfa/disable`,
+      { password, code },
+      { headers: this.mfaAuthHeaders() },
+    );
   }
 
   listarUsuarios(params: ListarUsuariosParams = {}): Observable<PaginatedResponse<UsuarioListado>> {

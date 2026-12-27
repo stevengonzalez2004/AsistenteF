@@ -10,6 +10,7 @@ export interface Usuario {
   ultimo_login?: string | null;
   deleted_at?: string | null;
   foto_url?: string | null;
+  mfa_enabled?: boolean;
 }
 
 export interface UsuarioPerfil {
@@ -23,6 +24,7 @@ export interface UsuarioPerfil {
   createdAt?: string;
   fotoUrl?: string | null;
   ultimoLogin?: string | null;
+  mfa_enabled?: boolean;
 }
 
 export interface UsuarioListado extends Usuario {
@@ -70,6 +72,36 @@ export interface LoginResponse {
   token: string;
   refreshToken: string;
   usuario: Usuario;
+}
+
+export interface LoginMfaChallengeResponse {
+  mfa_required: true;
+  mfa_token: string;
+  message?: string;
+  usuario: {
+    id: number;
+    correo: string;
+    rol: RolUsuario;
+  };
+}
+
+export interface MfaSetupResponse {
+  success: boolean;
+  secret_base32: string;
+  otpauth_uri: string;
+  issuer: string;
+}
+
+export interface MfaVerifySetupResponse {
+  success: boolean;
+  mfa_enabled: boolean;
+  recovery_codes: string[];
+}
+
+export interface MfaDisableResponse {
+  success: boolean;
+  mfa_enabled: boolean;
+  message: string;
 }
 
 export interface RefreshResponse {

@@ -1,8 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, throwError } from 'rxjs';
-import { LoginResponse, RefreshResponse, Usuario } from './models';
+import { LoginMfaChallengeResponse, LoginResponse, RefreshResponse, Usuario } from './models';
 
 import { environment } from '../../environments/environment';
 
@@ -14,6 +14,7 @@ const USER_KEY = 'asistente_financiero_usuario';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly usuario = signal<Usuario | null>(this.readUser());
+  readonly mfaEnabled = computed(() => Boolean(this.usuario()?.mfa_enabled));
 
   constructor(
     private readonly http: HttpClient,
@@ -33,14 +34,32 @@ export class AuthService {
     } catch { this.logout(true); }
   }
 
-  login(correo: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${API_URL}/auth/login`, { correo, password }).pipe(
+  private persistSession(response: LoginResponse): void {
+    localStorage.setItem(TOKEN_KEY, response.token);
+    localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
+    localStorage.setItem(USER_KEY, JSON.stringify(response.usuario));
+    this.usuario.set(response.usuario);
+    this.scheduleExpiration();
+  }
+
+  login(correo: string, password: string): Observable<LoginResponse | LoginMfaChallengeResponse> {
+    return this.http.post<LoginResponse | LoginMfaChallengeResponse>(`${API_URL}/auth/login`, { correo, password }).pipe(
       tap((response) => {
-        localStorage.setItem(TOKEN_KEY, response.token);
-        localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
-        localStorage.setItem(USER_KEY, JSON.stringify(response.usuario));
-        this.usuario.set(response.usuario);
-        this.scheduleExpiration();
+        if ('mfa_required' in response && response.mfa_required === true && response.mfa_token) {
+          return;
+        }
+        this.persistSession(response as LoginResponse);
+      }),
+    );
+  }
+
+  verifyMfaLogin(mfaToken: string, code: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${API_URL}/auth/mfa/verify-login`, {
+      mfa_token: mfaToken,
+      code,
+    }).pipe(
+      tap((response) => {
+        this.persistSession(response);
       }),
     );
   }
@@ -48,11 +67,7 @@ export class AuthService {
   loginConGoogle(credential: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${API_URL}/auth/google`, { credential }).pipe(
       tap((response) => {
-        localStorage.setItem(TOKEN_KEY, response.token);
-        localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
-        localStorage.setItem(USER_KEY, JSON.stringify(response.usuario));
-        this.usuario.set(response.usuario);
-        this.scheduleExpiration();
+        this.persistSession(response);
       }),
     );
   }
