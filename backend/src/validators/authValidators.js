@@ -7,5 +7,8 @@ module.exports={
  validarRegistro:[body('nombre').custom(value=>{v.text(value,'Nombre',100);if(!/^[\p{L}\p{M}]+(?:[ '’-][\p{L}\p{M}]+)*$/u.test(value.trim()))throw v.bad('El nombre solo admite letras, espacios, guiones y apóstrofes.');if(value.trim().length<2)throw v.bad('El nombre debe tener al menos 2 caracteres.');return true;}),correo(),password('password'),body('fechaNacimiento').optional({values:'falsy'}).custom(value=>{v.birthDate(value);return true;})],
  validarRecuperarPassword:[correo()],
  validarVerificarCodigo:[correo(),body('codigoIngresado').matches(/^\d{6}$/).withMessage('Ingresa el código de seis dígitos.')],
- validarCambiarPassword:[correo(),password('nuevaContrasena'),body('resetToken').matches(/^[a-f0-9]{64}$/).withMessage('Debes verificar un código vigente antes de cambiar la contraseña.')]
+ validarCambiarPassword:[correo(),password('nuevaContrasena'),body('resetToken').matches(/^[a-f0-9]{64}$/).withMessage('Debes verificar un código vigente antes de cambiar la contraseña.')],
+ validarMfaVerifySetup:[body('code').isString().bail().trim().matches(/^\d{6}$/).withMessage('Ingresa un código TOTP de 6 dígitos.')],
+ validarMfaVerifyLogin:[body('mfa_token').isString().bail().trim().notEmpty().withMessage('El token MFA es requerido.'),body('code').isString().bail().trim().isLength({min:6,max:20}).withMessage('Ingresa un código MFA o de respaldo válido.')],
+ validarMfaDisable:[body('password').isString().bail().isLength({min:1,max:1000}).withMessage('Ingresa tu contraseña actual.'),body('code').isString().bail().trim().isLength({min:6,max:20}).withMessage('Ingresa un código MFA o de respaldo válido.')]
 };

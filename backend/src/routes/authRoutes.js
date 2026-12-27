@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 // Nota: Asegúrate de que el nombre del archivo coincida con cómo lo guardaste en la carpeta controllers
 const authController = require('../controllers/authControllers');
+const usuariosController = require('../controllers/usuariosController');
+const { verificarToken } = require('../middlewares/authMiddleware');
 const asyncHandler = require('../utils/asyncHandler');
 const { limiterAuth } = require('../middlewares/rateLimitMiddleware');
 const { validarCampos } = require('../middlewares/validadorMiddleware');
@@ -11,6 +13,9 @@ const {
     validarRecuperarPassword,
     validarVerificarCodigo,
     validarCambiarPassword,
+    validarMfaVerifySetup,
+    validarMfaVerifyLogin,
+    validarMfaDisable,
 } = require('../validators/authValidators');
 
 // ==========================================
@@ -30,10 +35,19 @@ router.post('/verificar-codigo', limiterAuth, validarVerificarCodigo, validarCam
 router.post('/cambiar-password', limiterAuth, validarCambiarPassword, validarCampos, asyncHandler(authController.cambiarContrasena));
 
 // ==========================================
+// AUTENTICACIÓN DE DOS PASOS (MFA/2FA TOTP RFC 6238) Y PERFIL
+// ==========================================
+router.get('/perfil', verificarToken, asyncHandler(usuariosController.obtenerMiPerfil));
+router.post('/mfa/setup', verificarToken, asyncHandler(authController.mfaSetup));
+router.post('/mfa/verify-setup', verificarToken, validarMfaVerifySetup, validarCampos, asyncHandler(authController.mfaVerifySetup));
+router.post('/mfa/verify-login', limiterAuth, validarMfaVerifyLogin, validarCampos, asyncHandler(authController.mfaVerifyLogin));
+router.post('/mfa/disable', verificarToken, validarMfaDisable, validarCampos, asyncHandler(authController.mfaDisable));
+
+// ==========================================
 // REFRESH TOKEN (sin limiterAuth: se llama legitimamente cada ~30 min por sesion activa)
 // ==========================================
 // RF-01. Revoca también las sesiones abiertas en otros dispositivos.
-router.post('/logout', require('../middlewares/authMiddleware').verificarToken, asyncHandler(async (req,res)=>{
+router.post('/logout', verificarToken, asyncHandler(async (req,res)=>{
     const {id,token_version}=req.usuario;
     await require('../config/db').withTransaction(async client=>{
         const result=await client.query('UPDATE usuarios SET token_version=token_version+1 WHERE id=$1 AND token_version=$2',[id,token_version]);

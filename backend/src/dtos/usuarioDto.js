@@ -11,8 +11,19 @@
  * @returns {object} Representacion de Usuario expuesta por la API.
  */
 function mapUsuario(fila) {
-    if(!fila) return fila;
-    return {...fila,moneda:fila.moneda || 'USD'};
+    if (!fila) return fila;
+    const {
+        password,
+        password_hash,
+        mfa_secret,
+        mfa_temp_secret,
+        mfa_recovery_hashes,
+        mfa_last_step,
+        codigo_recuperacion,
+        reset_token_hash,
+        ...limpio
+    } = fila;
+    return { ...limpio, moneda: limpio.moneda || 'USD', mfa_enabled: Boolean(limpio.mfa_enabled) };
 }
 
 /**

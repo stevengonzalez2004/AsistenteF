@@ -1,0 +1,144 @@
+================================================================================
+UNIVERSIDAD TECNICA DE MACHALA (UTMACH)
+INGENIERIA DE SOFTWARE II — PROYECTO FINAL
+Sistema de Mision Critica: Asistente Financiero v2
+Docente: Ing. Jimmy Molina Rios, Ph.D.
+
+FASE 8: CONTROL DE CAMBIOS FORMAL (CCB) Y EVOLUCION DE LINEA BASE
+Transicion: v2.0.0-BL1 -> v2.1.0-BL2
+Fecha: 2026-12-27
+Responsable: Anthony Jolaus Chevez Romero (achevez2@utmachala.edu.ec)
+================================================================================
+
+1. SOLICITUD FORMAL DE CAMBIO (CR-001)
+--------------------------------------------------------------------------------
+ID de Cambio         : CR-001
+Titulo               : Autenticacion de Doble Factor (MFA/2FA) TOTP RFC 6238
+Solicitante          : Anthony Jolaus Chevez Romero (achevez2@utmachala.edu.ec)
+Linea Base Afectada  : v2.0.0-BL1 (LB-REQ, LB-BUILD, LB-REL)
+Version Destino      : v2.1.0-BL2
+Requisitos Vinculados: RF-01, RNF-01, RNF-02, RNF-09
+Clasificacion        : Evolutivo + Preventivo de seguridad
+Prioridad / Impacto  : Prioridad Alta / Impacto Alto
+
+Justificacion Prioridad vs Impacto:
+Se clasifica con Prioridad Alta porque mitiga el riesgo critico de apropiacion
+de cuentas ante compromiso de credenciales en una plataforma financiera. El
+impacto es Alto porque extiende el esquema de usuarios, agrega un modulo
+criptografico TOTP, endurece los scopes JWT, incorpora cuatro nuevos endpoints
+MFA y un alias de perfil, y actualiza de forma coordinada Web Angular y Movil
+Flutter, conservando 100% de retrocompatibilidad (mfa_enabled = FALSE por
+defecto para todos los usuarios existentes).
+
+Descripcion Tecnica:
+- Implementacion TOTP RFC 6238 (HMAC-SHA1, 6 digitos, ventana 30s, tolerancia
+  +-1 paso) y Base32 RFC 4648 usando exclusivamente node:crypto (cero nuevas
+  dependencias npm).
+- Cifrado en reposo AES-256-GCM con clave derivada via HKDF-SHA256 desde
+  MFA_ENCRYPTION_KEY o JWT_SECRET.
+- Generacion de 8 codigos de respaldo XXXX-XXXX almacenados como hashes
+  HMAC-SHA256 de un solo uso verificados con crypto.timingSafeEqual.
+- Token de desafio temporal de 5 minutos (scope='mfa_pending') rechazado con
+  HTTP 401 (MFA_REQUIRED) en rutas protegidas y en /api/auth/refresh.
+- Anti-replay transaccional con SELECT ... FOR UPDATE y validacion estricta
+  step > mfa_last_step en /api/auth/mfa/verify-login.
+- Auditoria sanitizada sin secretos: MFA_SETUP_INICIADO, MFA_ACTIVADO,
+  MFA_CHALLENGE, MFA_LOGIN_FALLIDO, LOGIN_MFA, LOGIN_MFA_RECOVERY y
+  MFA_DESACTIVADO.
+
+2. ANALISIS DE IMPACTO COMPLETO
+--------------------------------------------------------------------------------
+Esfuerzo estimado:
+  20 horas-persona (BD/Backend MFA: 8h | Web Angular: 5h | Movil Flutter: 4h |
+  QA/Verificacion/CCB: 3h).
+
+Plazo:
+  1 iteracion controlada de evolucion previa al congelamiento de v2.1.0-BL2.
+
+Dependencias por capa:
+  - Base de datos : database/migrations/007_mfa_totp.sql (idempotente con
+                    ADD COLUMN IF NOT EXISTS; compatible con PGlite y
+                    PostgreSQL/Neon).
+  - Backend       : totp.js, authControllers.js, authRoutes.js,
+                    authValidators.js, authMiddleware.js,
+                    sanitizarMiddleware.js, usuariosController.js,
+                    usuariosQueries.js, usuarioDto.js, openapi.js y
+                    backend/tests/mfa-totp.test.cjs.
+  - Web Angular   : models.ts, auth.service.ts, api.service.ts, login y perfil
+                    (header Authorization explicito en /auth/mfa/*).
+  - Movil Flutter : api.dart, session.dart, auth.dart, more.dart y
+                    widget_test.dart (401 en auth/mfa/* no cierra sesion).
+
+Riesgos y mitigaciones:
+  [RSK-CR001-01] Seguridad — Uso del mfa_token temporal como sesion operativa.
+    Mitigacion: Validacion de scope='mfa_pending' en authMiddleware.js y
+    refresh (HTTP 401, code='MFA_REQUIRED').
+  [RSK-CR001-02] Seguridad — Replay de TOTP o fuga de secretos en logs/DTOs.
+    Mitigacion: Anti-replay transaccional FOR UPDATE (step > mfa_last_step),
+    consumo unico de recovery codes con timingSafeEqual, AES-256-GCM en BD y
+    filtrado explicito en usuarioDto.js y auditoria.
+  [RSK-CR001-03] Regresion — Alteracion de login normal o RBAC de AUDITOR.
+    Mitigacion: mfa_enabled=FALSE por defecto, compatibilidad con tokens sin
+    scope o con scope='session', y suite completa backend 109/109 en verde.
+  [RSK-CR001-04] Disponibilidad — Perdida de app autenticadora o desfase reloj.
+    Mitigacion: Tolerancia +-1 paso (+-30s) y 8 codigos de respaldo XXXX-XXXX.
+
+Plan de Rollback:
+  1. Revertir codigo de backend, frontend y mobile al estado de v2.0.0-BL1.
+  2. En BD, las columnas agregadas por 007_mfa_totp.sql son retrocompatibles;
+     de requerirse rollback fisico tras retirar el codigo MFA, ejecutar:
+     ALTER TABLE usuarios DROP COLUMN IF EXISTS mfa_last_step,
+       DROP COLUMN IF EXISTS mfa_enabled_at,
+       DROP COLUMN IF EXISTS mfa_recovery_hashes,
+       DROP COLUMN IF EXISTS mfa_temp_secret,
+       DROP COLUMN IF EXISTS mfa_secret,
+       DROP COLUMN IF EXISTS mfa_enabled;
+     DROP INDEX IF EXISTS usuarios_mfa_enabled_idx;
+  3. Validar /api/health, login estandar y ejecucion completa de pruebas.
+
+3. ACTA DEL COMITE DE CONTROL DE CAMBIOS (ACTA-CCB-2026-001)
+--------------------------------------------------------------------------------
+Fecha de sesion   : 2026-12-27
+Solicitud evaluada: CR-001
+Dictamen          : APROBADO
+
+Integrantes del CCB y votacion:
+  - Anthony Jolaus Chevez Romero (achevez2@utmachala.edu.ec)
+    Rol  : Seguridad y Backend MFA / Presidente CCB
+    Voto : APROBADO
+  - Pablo Fernando Jara Vinueza (pjara9@utmachala.edu.ec)
+    Rol  : Confiabilidad, Disponibilidad y Metricas
+    Voto : APROBADO
+  - Steven Sebastian Gonzalez Gualotuna (sgonzalez7@utmachala.edu.ec)
+    Rol  : GCS, Lineas Base y Verificacion Formal
+    Voto : APROBADO
+  - Manuel Felicisimo Hurtado Orellana (mhurtado6@utmachala.edu.ec)
+    Rol  : Clientes Web Angular y Movil Flutter
+    Voto : APROBADO
+
+Condiciones de verificacion exigidas:
+  1. Migracion 007_mfa_totp.sql idempotente verificada con db:init en PGlite y
+     compatible con PostgreSQL/Neon.
+  2. Cero dependencias npm nuevas en backend/package.json.
+  3. Suite completa backend en verde: 109/109 pruebas pasando (0 fallidas),
+     incluyendo mfa-totp.test.cjs (MFA-01..MFA-06).
+  4. Especificacion OpenAPI 3.0.3 validada para todas las nuevas rutas
+     (/api/auth/perfil y /api/auth/mfa/*).
+  5. Auditoria y DTOs libres de secretos Base32, hashes y codigos en claro.
+  6. Clientes Web Angular (67/67 Karma + ng build) y Movil Flutter verificados
+     contra el contrato unico MFA.
+
+Criterios de congelamiento de v2.1.0-BL2:
+  - Dictamen unanime APROBADO registrado en ACTA-CCB-2026-001.
+  - 100% de suites Backend, Web y Movil en PASS sin regresiones vs v2.0.0-BL1.
+  - Matriz evidencias/BL2/fase8_matriz_cambios.csv y acta fase8 consolidadas
+    con verificacion de integridad SHA-256.
+  - Etiqueta anotada v2.1.0-BL2 emitida tras la consolidacion final de ramas.
+
+4. MATRIZ INTEGRAL DE CAMBIOS BL1 -> BL2 (CH-001..CH-004)
+--------------------------------------------------------------------------------
+CH-001 | RF-01  | Evolutivo  | Alta  | Alto  | Aprobado | Migracion 007, totp.js, authControllers/Routes/Validators | mfa-totp.test.cjs (MFA-01, MFA-02); 109/109 backend | v2.1.0-BL2
+CH-002 | RNF-01 | Preventivo | Alta  | Alto  | Aprobado | authControllers, authMiddleware, sanitizarMiddleware      | mfa-totp.test.cjs (MFA-03, MFA-04); SEC-01..12      | v2.1.0-BL2
+CH-003 | RNF-02 | Preventivo | Alta  | Medio | Aprobado | usuarioDto, usuariosQueries/Controller, openapi.js        | mfa-totp.test.cjs (MFA-05, MFA-06); auditor/platform| v2.1.0-BL2
+CH-004 | RNF-09 | Evolutivo  | Media | Medio | Aprobado | frontend core/login/perfil; mobile api/session/features   | Karma mfa.spec.ts (67/67); Flutter widget_test.dart | v2.1.0-BL2
+================================================================================

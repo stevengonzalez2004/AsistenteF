@@ -15,7 +15,7 @@ function sanitizarProfundo(valor) {
     if (Array.isArray(valor)) return valor.map(sanitizarProfundo);
     if (valor && typeof valor === 'object') {
         for (const clave of Object.keys(valor)) {
-            if(!['password','passwordActual','nuevaPassword','nuevaContrasena','resetToken','token','refreshToken','credential','imagen'].includes(clave)) valor[clave] = sanitizarProfundo(valor[clave]);
+            if(!['password','passwordActual','nuevaPassword','nuevaContrasena','resetToken','token','refreshToken','mfa_token','code','credential','imagen'].includes(clave)) valor[clave] = sanitizarProfundo(valor[clave]);
         }
         return valor;
     }

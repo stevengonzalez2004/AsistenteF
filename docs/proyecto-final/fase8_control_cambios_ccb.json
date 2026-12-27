@@ -1,0 +1,162 @@
+{
+  "metadatos": {
+    "proyecto": "Sistema de Misión Crítica: Asistente Financiero v2",
+    "institucion": "Universidad Técnica de Machala (UTMACH) — Ingeniería de Software II",
+    "docente": "Ing. Jimmy Molina Ríos, Ph.D.",
+    "fase": "Fase 8 — Control de Cambios Formal (CCB) y Evolución de Línea Base",
+    "linea_base_origen": "v2.0.0-BL1",
+    "linea_base_destino": "v2.1.0-BL2",
+    "fecha_iso": "2026-12-27T16:27:00.000Z",
+    "responsable_fase": "Anthony Jolaus Chevez Romero",
+    "correo_responsable": "achevez2@utmachala.edu.ec"
+  },
+  "solicitud_cambio": {
+    "id": "CR-001",
+    "titulo": "Implementación de Autenticación de Doble Factor (MFA/2FA) TOTP RFC 6238",
+    "solicitante": "Anthony Jolaus Chevez Romero (achevez2@utmachala.edu.ec)",
+    "fecha_solicitud": "2026-12-27",
+    "linea_base_afectada": "v2.0.0-BL1 (LB-REQ, LB-BUILD, LB-REL)",
+    "version_destino": "v2.1.0-BL2",
+    "requisitos_vinculados": ["RF-01", "RNF-01", "RNF-02", "RNF-09"],
+    "clasificacion": {
+      "tipo": "Evolutivo + Preventivo de seguridad",
+      "prioridad": "Alta",
+      "impacto": "Alto",
+      "justificacion_prioridad_vs_impacto": "Se prioriza como Alta porque mitiga el riesgo crítico de apropiación de cuentas por compromiso de contraseña en un sistema financiero multiplataforma. El impacto es Alto porque introduce columnas en la tabla usuarios, un módulo criptográfico TOTP, nuevos endpoints REST, separación de scopes JWT y actualización coordinada de clientes Web Angular y Móvil Flutter, manteniendo retrocompatibilidad total (mfa_enabled = FALSE por defecto)."
+    },
+    "descripcion": "Incorporar un segundo factor de autenticación opcional basado en TOTP (RFC 6238, HMAC-SHA1, 6 dígitos, ventana de 30s, tolerancia ±1 paso) usando exclusivamente node:crypto (cero dependencias npm nuevas), cifrado simétrico AES-256-GCM para secretos en reposo, 8 códigos de respaldo de un solo uso (HMAC-SHA256), desafío JWT temporal de 5 minutos (scope='mfa_pending') rechazado en todas las rutas de negocio y refresh, protección anti-replay por paso temporal (mfa_last_step), auditoría sanitizada sin secretos y flujos completos en Angular y Flutter.",
+    "analisis_impacto": {
+      "esfuerzo_estimado": "20 horas-persona distribuidas en 4 frentes (BD/Backend MFA: 8h, Web Angular: 5h, Móvil Flutter: 4h, QA/Verificación/CCB: 3h).",
+      "plazo": "1 iteración de evolución controlada previa al congelamiento de v2.1.0-BL2.",
+      "dependencias_tecnicas": {
+        "base_datos": "Migración idempotente database/migrations/007_mfa_totp.sql compatible con PGlite y PostgreSQL/Neon (6 columnas nuevas con ADD COLUMN IF NOT EXISTS + índice parcial usuarios_mfa_enabled_idx). Cero pérdida de datos ni bloqueo de usuarios existentes.",
+        "backend": "backend/src/utils/totp.js (solo node:crypto), authControllers.js, authRoutes.js, authValidators.js, authMiddleware.js, sanitizarMiddleware.js, usuariosController.js, usuariosQueries.js, usuarioDto.js, openapi.js y suite backend/tests/mfa-totp.test.cjs.",
+        "web_angular": "frontend/src/app/core/{models.ts,auth.service.ts,api.service.ts}, pages/login/* y pages/perfil/* con envío explícito de Bearer token en /auth/mfa/* y sin alterar Perfil.ngOnInit().",
+        "movil_flutter": "mobile/lib/{api.dart,services/session.dart,features/auth.dart,features/more.dart} y mobile/test/widget_test.dart evitando cierre de sesión ante HTTP 401 en auth/mfa/*."
+      },
+      "riesgos": [
+        {
+          "id": "RSK-CR001-01",
+          "categoria": "Seguridad",
+          "descripcion": "Uso indebido del JWT temporal mfa_token para acceder a APIs financieras o renovar sesión antes de completar el 2FA.",
+          "mitigacion": "Claim scope='mfa_pending' validado explícitamente en authMiddleware.verificarToken y authControllers.refresh (respuesta HTTP 401 con código MFA_REQUIRED)."
+        },
+        {
+          "id": "RSK-CR001-02",
+          "categoria": "Seguridad",
+          "descripcion": "Reutilización (replay) de un código TOTP válido o exposición de secretos Base32 / códigos de respaldo en logs, DTOs o auditoría.",
+          "mitigacion": "Bloqueo transaccional FOR UPDATE con verificación step > mfa_last_step, consumo único de recovery codes con timingSafeEqual, cifrado AES-256-GCM en BD y exclusión explícita de campos sensibles en usuarioDto.js y eventos de auditoría."
+        },
+        {
+          "id": "RSK-CR001-03",
+          "categoria": "Regresión",
+          "descripcion": "Ruptura de flujos de login sin MFA, de rutas protegidas o del RBAC de solo lectura del rol AUDITOR.",
+          "mitigacion": "Valor por defecto mfa_enabled=FALSE, compatibilidad con JWTs de sesión sin scope o con scope='session', autogestión de MFA permitida al propio usuario autenticado y ejecución íntegra de las suites backend (109/109)."
+        },
+        {
+          "id": "RSK-CR001-04",
+          "categoria": "Disponibilidad",
+          "descripcion": "Pérdida del dispositivo autenticador o desfase horario leve entre cliente y servidor.",
+          "mitigacion": "Tolerancia de ±1 paso (±30s) en verificación TOTP y entrega de 8 códigos de respaldo XXXX-XXXX de un solo uso."
+        }
+      ],
+      "plan_rollback": [
+        "1. Nivel aplicación (sin pérdida de datos): revertir el código de integración de backend/frontend/mobile al commit base de v2.0.0-BL1.",
+        "2. Nivel BD (retrocompatible): las 6 columnas agregadas por 007_mfa_totp.sql son opcionales o tienen DEFAULT FALSE; si se requiere reversión física tras deshabilitar el código MFA, ejecutar ALTER TABLE usuarios DROP COLUMN IF EXISTS mfa_last_step, mfa_enabled_at, mfa_recovery_hashes, mfa_temp_secret, mfa_secret, mfa_enabled; y DROP INDEX IF EXISTS usuarios_mfa_enabled_idx;.",
+        "3. Verificación post-rollback: ejecutar npm --prefix backend test y validar healthcheck /api/health y login estándar con token_version intacto."
+      ]
+    }
+  },
+  "acta_ccb": {
+    "numero_acta": "ACTA-CCB-2026-001",
+    "fecha_sesion": "2026-12-27",
+    "solicitud_evaluada": "CR-001",
+    "dictamen": "APROBADO",
+    "integrantes": [
+      {
+        "nombre": "Anthony Jolaus Chevez Romero",
+        "correo": "achevez2@utmachala.edu.ec",
+        "rol_ccb": "Seguridad y Backend MFA / Presidente CCB",
+        "voto": "APROBADO"
+      },
+      {
+        "nombre": "Pablo Fernando Jara Vinueza",
+        "correo": "pjara9@utmachala.edu.ec",
+        "rol_ccb": "Confiabilidad, Disponibilidad y Métricas",
+        "voto": "APROBADO"
+      },
+      {
+        "nombre": "Steven Sebastian Gonzalez Gualotuna",
+        "correo": "sgonzalez7@utmachala.edu.ec",
+        "rol_ccb": "GCS, Líneas Base y Verificación Formal",
+        "voto": "APROBADO"
+      },
+      {
+        "nombre": "Manuel Felicisimo Hurtado Orellana",
+        "correo": "mhurtado6@utmachala.edu.ec",
+        "rol_ccb": "Clientes Web Angular y Móvil Flutter",
+        "voto": "APROBADO"
+      }
+    ],
+    "condiciones_verificacion": [
+      "Migración 007_mfa_totp.sql verificada de forma idempotente en PGlite en memoria (db:init exitoso) y compatible con PostgreSQL/Neon.",
+      "Cero dependencias npm nuevas en backend/package.json (implementación TOTP y cifrado con node:crypto).",
+      "Suite completa del backend en verde: 109/109 pruebas pasando (0 fallidas, incluyendo 6 pruebas nuevas MFA-01..MFA-06 y 103 pruebas de regresión previas).",
+      "Validación de OpenAPI 3.0.3 (platform.test.cjs) cubriendo /api/auth/perfil, /api/auth/mfa/setup, /api/auth/mfa/verify-setup, /api/auth/mfa/verify-login y /api/auth/mfa/disable.",
+      "Cero exposición de secretos Base32, hashes o códigos en DTOs, perfiles y registros de auditoría.",
+      "Clientes Web Angular (67/67 specs Karma y ng build) y Móvil Flutter (analyze, test y APK debug en consolidación) alineados al contrato único MFA."
+    ],
+    "criterios_congelamiento_bl2": [
+      "Aprobación unánime del CCB registrada en ACTA-CCB-2026-001.",
+      "100% de suites automatizadas de Backend, Web y Móvil en estado PASS sin regresiones respecto a v2.0.0-BL1.",
+      "Matriz evidencias/BL2/fase8_matriz_cambios.csv y documentación fase8_control_cambios_ccb.{json,txt} consolidadas con integridad SHA-256.",
+      "Tag anotado v2.1.0-BL2 creado únicamente por el responsable GCS tras consolidación final de los tres frentes."
+    ]
+  },
+  "matriz_cambios": [
+    {
+      "ID_Cambio": "CH-001",
+      "Requisito": "RF-01",
+      "Tipo": "Evolutivo",
+      "Prioridad": "Alta",
+      "Impacto": "Alto",
+      "Estado_CCB": "Aprobado",
+      "Artefactos": "database/migrations/007_mfa_totp.sql; backend/src/utils/totp.js; backend/src/controllers/authControllers.js; backend/src/routes/authRoutes.js; backend/src/validators/authValidators.js",
+      "Pruebas_Regresion": "mfa-totp.test.cjs (MFA-01, MFA-02); suite backend 109/109",
+      "Version_Destino": "v2.1.0-BL2"
+    },
+    {
+      "ID_Cambio": "CH-002",
+      "Requisito": "RNF-01",
+      "Tipo": "Preventivo",
+      "Prioridad": "Alta",
+      "Impacto": "Alto",
+      "Estado_CCB": "Aprobado",
+      "Artefactos": "backend/src/controllers/authControllers.js; backend/src/middlewares/authMiddleware.js; backend/src/middlewares/sanitizarMiddleware.js",
+      "Pruebas_Regresion": "mfa-totp.test.cjs (MFA-03, MFA-04); security-negative.test.cjs (SEC-01..12)",
+      "Version_Destino": "v2.1.0-BL2"
+    },
+    {
+      "ID_Cambio": "CH-003",
+      "Requisito": "RNF-02",
+      "Tipo": "Preventivo",
+      "Prioridad": "Alta",
+      "Impacto": "Medio",
+      "Estado_CCB": "Aprobado",
+      "Artefactos": "backend/src/dtos/usuarioDto.js; backend/src/queries/usuariosQueries.js; backend/src/controllers/usuariosController.js; backend/src/openapi.js",
+      "Pruebas_Regresion": "mfa-totp.test.cjs (MFA-05, MFA-06); auditor-rbac.test.cjs (5/5); platform.test.cjs (5/5)",
+      "Version_Destino": "v2.1.0-BL2"
+    },
+    {
+      "ID_Cambio": "CH-004",
+      "Requisito": "RNF-09",
+      "Tipo": "Evolutivo",
+      "Prioridad": "Media",
+      "Impacto": "Medio",
+      "Estado_CCB": "Aprobado",
+      "Artefactos": "frontend/src/app/core/{models.ts,auth.service.ts,api.service.ts}; frontend/src/app/pages/{login,perfil}/*; mobile/lib/{api.dart,services/session.dart,features/*}",
+      "Pruebas_Regresion": "frontend/src/app/pages/login/mfa.spec.ts (67/67 Karma + ng build); mobile/test/widget_test.dart",
+      "Version_Destino": "v2.1.0-BL2"
+    }
+  ]
+}

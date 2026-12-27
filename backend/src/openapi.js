@@ -2,6 +2,7 @@ const swagger=require('swagger-ui-express');
 const bodies={
  login:'correo password',registro:'correo password nombre moneda fechaNacimiento',register:'correo password nombre moneda fechaNacimiento',
  'recuperar-password':'correo','verificar-codigo':'correo codigoIngresado','cambiar-password':'correo resetToken nuevaContrasena',
+ 'verify-setup':'code','verify-login':'mfa_token code','disable':'password code',
  refresh:'refreshToken',google:'credential',preguntar:'pregunta',procesar:'texto',password:'passwordActual nuevaPassword',perfil:'nombre fechaNacimiento',
  'vincular-google':'credential',avatar:'imagen',preferencias:'moneda',configuracion:'tema color_principal nombre_sistema',
  movimientos:'tipo monto categoria cuenta_origen cuenta_destino descripcion metodo_pago',cuentas:'nombre',
@@ -13,7 +14,7 @@ const bodies={
  gastos:'descripcion monto fecha idempotencia',liquidaciones:'hacia_id monto confirmar idempotencia',invitaciones:'estado',
  recursos:'tipo nombre objetivo',operaciones:'tipo descripcion monto cartera_id recurso_id idempotencia',avisos:'id todos alertas',usuarios:'rol'
 };
-const samples={correo:'ejemplo@example.test',nombre:'Prueba local',moneda:'USD',monto:'15.25',tipo:'GASTO',origen_id:1,destino_id:2,fecha:'2026-06-10',mes:'2026-06',idempotencia:'prueba-unica-01',pregunta:'¿Cuánto gasté?',rol:'USUARIO',estado:'ACEPTADA'};
+const samples={correo:'ejemplo@example.test',nombre:'Prueba local',moneda:'USD',monto:'15.25',tipo:'GASTO',origen_id:1,destino_id:2,fecha:'2026-06-10',mes:'2026-06',idempotencia:'prueba-unica-01',pregunta:'¿Cuánto gasté?',rol:'USUARIO',estado:'ACEPTADA',code:'123456',mfa_token:'jwt-temporal-mfa'};
 const descriptions={auth:'Credenciales y sesión',finanzas:'Recursos del titular. En espacios se verifica membresía activa, escritura para operar y propiedad para administrar.',usuarios:'Perfil propio o administración de estados y roles',movimientos:'Libro personal',reportes:'Informes del titular o agregados administrativos',ia:'Análisis privado de solo lectura',configuracion:'Marca y preferencias del sistema',tasas:'Actualización programada con secreto independiente'};
 function spec(router){
  const paths={};
@@ -30,7 +31,7 @@ function spec(router){
  const fields=({panel:'mes moneda',historial:'mes cartera',conversion:'moneda',usuarios:'page limit q rol estado',buscar:'correo',presupuestos:'mes',movimientos:'page limit q',generar:'tipo moneda anio',exportar:prefix==='reportes'?'tipo formato moneda anio':'mes cartera formato','dashboard-admin':'moneda',auditoria:'page limit accion entidad'})[last];
  if(method==='get'&&fields)for(const name of fields.split(' '))parameters.push({name,in:'query',schema:{type:'string'}});
  const op={tags:[prefix],summary:method.toUpperCase()+' · '+parts.slice(1).join(' / ') + (parts.length===1?prefix:''),description:((admin||prefix==='configuracion'&&method==='put')?'ADMINISTRADOR. ':'')+descriptions[prefix],
- security:prefix==='auth'&&last!=='logout'||path==='/configuracion'&&method==='get'?[]:[{bearer:[]}],parameters,
+ security:prefix==='auth'&&!['logout','perfil','setup','verify-setup','disable'].includes(last)||path==='/configuracion'&&method==='get'?[]:[{bearer:[]}],parameters,
  responses:{200:{description:'Operación completada'},201:{description:'Registro creado'},...Object.fromEntries([400,401,403,404,409,429,500,503].map((n,i)=>[n,{description:['Validación','Sesión requerida','Acceso denegado','No encontrado','Conflicto','Límite de peticiones','Error interno','Servicio no disponible'][i],content:{'application/json':{schema:{$ref:'#/components/schemas/Error'}}}}]))}};
  if(['finanzas','movimientos'].includes(prefix)&&method!=='get')parameters.push({name:'Idempotency-Key',in:'header',schema:{type:'string',minLength:8,maxLength:80},description:'Referencia única del cliente. Consultar /finanzas/operaciones/{clave} antes de repetir.'});
  if(['post','put','patch'].includes(method)&&bodies[topic]){

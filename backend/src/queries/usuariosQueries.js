@@ -84,7 +84,7 @@ module.exports = {
      * Obtiene una lista de todos los usuarios activos ordenados por ID.
      */
     OBTENER_TODOS_LOS_USUARIOS: `
-        SELECT id, nombre, correo, moneda, rol, deleted_at 
+        SELECT id, nombre, correo, moneda, rol, COALESCE(mfa_enabled, FALSE) AS mfa_enabled, deleted_at 
         FROM usuarios 
         WHERE deleted_at IS NULL 
         ORDER BY id ASC;
@@ -94,7 +94,8 @@ module.exports = {
      * Obtiene un usuario activo por su ID.
      */
     OBTENER_USUARIO_POR_ID: `
-        SELECT id, nombre, correo, moneda, rol, google_id, foto_url, fecha_nacimiento, token_version, password AS password_hash, 
+        SELECT id, nombre, correo, moneda, rol, google_id, foto_url, fecha_nacimiento, token_version, password AS password_hash,
+               COALESCE(mfa_enabled, FALSE) AS mfa_enabled,
                TO_CHAR(created_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at, 
                TO_CHAR(ultimo_login, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS ultimo_login, 
                deleted_at 
@@ -106,7 +107,7 @@ module.exports = {
      * Obtiene un usuario por su ID sin importar si está marcado como eliminado.
      */
     OBTENER_USUARIO_POR_ID_ADMIN: `
-        SELECT id, nombre, correo, moneda, rol, deleted_at 
+        SELECT id, nombre, correo, moneda, rol, COALESCE(mfa_enabled, FALSE) AS mfa_enabled, deleted_at 
         FROM usuarios 
         WHERE id = $1;
     `,
@@ -115,7 +116,7 @@ module.exports = {
      * Busca usuarios por correo para administración limitando a 50 registros.
      */
     BUSCAR_USUARIOS_POR_CORREO_ADMIN: `
-        SELECT id, nombre, correo, moneda, rol, deleted_at
+        SELECT id, nombre, correo, moneda, rol, COALESCE(mfa_enabled, FALSE) AS mfa_enabled, deleted_at
         FROM usuarios
         WHERE correo ILIKE $1
         ORDER BY deleted_at IS NULL DESC, id ASC
@@ -133,7 +134,7 @@ module.exports = {
         UPDATE usuarios
         SET ${campos.join(', ')}
         WHERE id = $${indexId} AND deleted_at IS NULL
-        RETURNING id, nombre, correo, moneda, rol, created_at, ultimo_login, deleted_at;
+        RETURNING id, nombre, correo, moneda, rol, COALESCE(mfa_enabled, FALSE) AS mfa_enabled, created_at, ultimo_login, deleted_at;
     `,
 
     /**
@@ -154,7 +155,7 @@ module.exports = {
         UPDATE usuarios
         SET deleted_at = NULL
         WHERE id = $1
-        RETURNING id, nombre, correo, moneda, rol, created_at, ultimo_login, deleted_at;
+        RETURNING id, nombre, correo, moneda, rol, COALESCE(mfa_enabled, FALSE) AS mfa_enabled, created_at, ultimo_login, deleted_at;
     `,
 
     /**
@@ -193,6 +194,7 @@ module.exports = {
     GENERAR_LISTADO_PAGINADO_USUARIOS: ({ condiciones, ordenColumna, ordenDireccion, indexLimit, indexOffset }) => `
         SELECT
             u.id, u.nombre, u.correo, u.moneda, u.rol,
+            COALESCE(u.mfa_enabled, FALSE) AS mfa_enabled,
             u.created_at, u.ultimo_login, u.deleted_at,
             COUNT(*) OVER() AS total_registros
         FROM usuarios u

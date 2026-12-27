@@ -349,7 +349,8 @@ class UsuariosController {
                 createdAt: u.created_at || null,
                 fotoUrl: u.foto_url || null,
                 ultimoLogin: u.ultimo_login || null,
-                fechaNacimiento: u.fecha_nacimiento instanceof Date ? u.fecha_nacimiento.toISOString().slice(0,10) : u.fecha_nacimiento || null
+                fechaNacimiento: u.fecha_nacimiento instanceof Date ? u.fecha_nacimiento.toISOString().slice(0,10) : u.fecha_nacimiento || null,
+                mfa_enabled: Boolean(u.mfa_enabled),
             });
         } catch (error) {
             logger.error('Error al obtener mi perfil:', error);
@@ -390,7 +391,8 @@ class UsuariosController {
                 createdAt: u.created_at || null,
                 fotoUrl: u.foto_url || null,
                 ultimoLogin: u.ultimo_login || null,
-                fechaNacimiento: u.fecha_nacimiento instanceof Date ? u.fecha_nacimiento.toISOString().slice(0,10) : u.fecha_nacimiento || null
+                fechaNacimiento: u.fecha_nacimiento instanceof Date ? u.fecha_nacimiento.toISOString().slice(0,10) : u.fecha_nacimiento || null,
+                mfa_enabled: Boolean(u.mfa_enabled),
             });
         } catch (error) {
             logger.error('Error al actualizar mi perfil:', error);
