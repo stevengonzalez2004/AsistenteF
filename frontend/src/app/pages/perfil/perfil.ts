@@ -1,5 +1,5 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, NgZone, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, NgZone, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { MfaSetupResponse, UsuarioPerfil } from '../../core/models';
 import { SnackbarService } from '../../core/snackbar.service';
 import { nonBlank, passwordLength, PERSON_NAME } from '../../core/input-validation';
+import { buildQrSvgModel, QrSvgModel } from '../../core/qr-svg';
 
 type PerfilTab = 'datos' | 'seguridad' | 'google';
 
@@ -54,6 +55,15 @@ export class Perfil implements OnInit {
   readonly fotoSeleccionadaBase64 = signal<string | null>(null);
 
   readonly mfaSetupData = signal<MfaSetupResponse | null>(null);
+  readonly mfaQrSvg = computed<QrSvgModel | null>(() => {
+    const uri = this.mfaSetupData()?.otpauth_uri?.trim() || '';
+    if (!uri) return null;
+    try {
+      return buildQrSvgModel(uri);
+    } catch {
+      return null;
+    }
+  });
   readonly mfaRecoveryCodes = signal<string[]>([]);
   readonly mfaIniciando = signal(false);
   readonly mfaVerificando = signal(false);

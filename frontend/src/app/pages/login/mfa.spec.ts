@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth.service';
 import { ApiService } from '../../core/api.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { authInterceptor } from '../../core/auth.interceptor';
+import { buildQrSvgModel } from '../../core/qr-svg';
 import { environment } from '../../../environments/environment';
 
 const TOKEN_KEY = 'asistente_financiero_token';
@@ -262,6 +263,7 @@ describe('MFA en Perfil', () => {
     fixture.detectChanges();
     html = (fixture.nativeElement as HTMLElement).textContent || '';
     expect(api.iniciarSetupMfa).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('svg.mfa-qr-svg')).not.toBeNull();
     expect(html).toContain('JBSWY3DPEHPK3PXP');
     expect(html).toContain('otpauth://totp/Asistente');
 
@@ -297,4 +299,252 @@ describe('MFA en Perfil', () => {
     expect(component.mfaRecoveryCodes().length).toBe(0);
     expect(localStorage.getItem(USER_KEY)).toBeNull();
   });
+
+  it('renderiza código QR SVG 100% local y válido según ISO/IEC 18004 sin peticiones externas', async () => {
+    const otpauthUri = 'otpauth://totp/AsistenteFinanciero:usuario%40utmachala.edu.ec?secret=JBSWY3DPEHPK3PXP&issuer=AsistenteFinanciero&algorithm=SHA1&digits=6&period=30';
+    const fetchSpy = spyOn(window, 'fetch');
+
+    await TestBed.configureTestingModule({
+      imports: [Perfil],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            usuario: signal({ id: 10, nombre: 'Manuel', correo: 'usuario@utmachala.edu.ec', rol: 'USUARIO', mfa_enabled: false }),
+            isAuditor: () => false,
+            isAdmin: () => false,
+            actualizarUsuarioLocal: () => {},
+          },
+        },
+        {
+          provide: SnackbarService,
+          useValue: jasmine.createSpyObj<SnackbarService>('SnackbarService', ['exito', 'error']),
+        },
+      ],
+    }).compileComponents();
+
+    const httpMock = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Perfil);
+    fixture.detectChanges();
+
+    httpMock.expectOne((req) => req.url.startsWith(`${environment.apiBaseUrl}/usuarios/me/perfil`)).flush({
+      id: 10,
+      nombre: 'Manuel',
+      correo: 'usuario@utmachala.edu.ec',
+      rol: 'USUARIO',
+      tieneGoogle: false,
+      tienePassword: true,
+      mfa_enabled: false,
+    });
+
+    const component = fixture.componentInstance;
+    component.cambiarTab('seguridad');
+    component.iniciarSetupMfa();
+
+    httpMock.expectOne(`${environment.apiBaseUrl}/auth/mfa/setup`).flush({
+      success: true,
+      secret_base32: 'JBSWY3DPEHPK3PXP',
+      otpauth_uri: otpauthUri,
+      issuer: 'AsistenteFinanciero',
+    });
+
+    fixture.detectChanges();
+
+    const setupBox = fixture.nativeElement.querySelector('.mfa-setup-box') as HTMLElement;
+    expect(setupBox).not.toBeNull();
+    const qrSvg = setupBox.querySelector('svg.mfa-qr-svg') as SVGElement;
+    expect(qrSvg).not.toBeNull();
+    const bgRect = qrSvg.querySelector('rect');
+    const pathEl = qrSvg.querySelector('path');
+    expect(bgRect?.getAttribute('fill')).toBe('#ffffff');
+    expect(pathEl?.getAttribute('d')).toMatch(/^M\d+,\d+h1v1h-1z/);
+
+    // QR debe aparecer antes de la clave Base32 y URI otpauth
+    const secretRow = setupBox.querySelector('.mfa-secret-row') as HTMLElement;
+    expect(Boolean(qrSvg.compareDocumentPosition(secretRow) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
+
+    // Controles manuales conservados
+    const text = setupBox.textContent || '';
+    expect(text).toContain('Copiar clave');
+    expect(text).toContain('Copiar URI');
+    expect(text).toContain('Abrir en aplicación autenticadora');
+    expect(setupBox.querySelector('a.mfa-otpauth-link')).not.toBeNull();
+
+    // Cero imágenes ni peticiones externas
+    expect(setupBox.querySelector('img')).toBeNull();
+    expect(setupBox.innerHTML).not.toMatch(/https?:\/\//i);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    httpMock.verify();
+
+    // Verificación ISO/IEC 18004 inversa del modelo QR (BCH formato, desenmascarado, síndromes RS y bytes exactos)
+    for (const sample of [
+      otpauthUri,
+      'otpauth://totp/App:a%40b.co?secret=MFRGGZDFMZTWQ2LK&issuer=App',
+      'otpauth://totp/Sistema%20Financiero%20Institucional:usuario.extenso.con.dominio%40utmachala.edu.ec?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Sistema%20Financiero%20Institucional&algorithm=SHA1&digits=6&period=30',
+    ]) {
+      expect(decodeQrByteModeEccL(buildQrSvgModel(sample))).toBe(sample);
+    }
+  });
 });
+
+function decodeQrByteModeEccL(qr: ReturnType<typeof buildQrSvgModel>): string {
+  const { modules, size, version } = qr;
+  const ecPerBlockTable = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22];
+  const numBlocksTable = [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6];
+
+  const readFormat = (coords: [number, number][]): number => {
+    let val = 0;
+    for (let i = 0; i < 15; i++) {
+      const [y, x] = coords[i];
+      if (modules[y][x]) val |= (1 << i);
+    }
+    return val;
+  };
+  const copy1Coords: [number, number][] = [
+    [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [7, 8], [8, 8],
+    [8, 7], [8, 5], [8, 4], [8, 3], [8, 2], [8, 1], [8, 0],
+  ];
+  const copy2Coords: [number, number][] = [
+    [8, size - 1], [8, size - 2], [8, size - 3], [8, size - 4],
+    [8, size - 5], [8, size - 6], [8, size - 7], [8, size - 8],
+    [size - 7, 8], [size - 6, 8], [size - 5, 8], [size - 4, 8],
+    [size - 3, 8], [size - 2, 8], [size - 1, 8],
+  ];
+  const fmt1 = readFormat(copy1Coords);
+  const fmt2 = readFormat(copy2Coords);
+  expect(fmt1).toBe(fmt2);
+
+  const unmaskedFmt = fmt1 ^ 0x5412;
+  let bchRem = unmaskedFmt >>> 10;
+  for (let i = 0; i < 10; i++) bchRem = (bchRem << 1) ^ ((bchRem >>> 9) * 0x537);
+  expect((unmaskedFmt & 0x3ff)).toBe(bchRem);
+
+  const dataFmt = unmaskedFmt >>> 10;
+  expect(dataFmt >>> 3).toBe(0b01); // Nivel ECC L
+  const mask = dataFmt & 0x07;
+
+  // Mapa de módulos funcionales para lectura exacta en zigzag
+  const isFunc = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
+  const markFunc = (x: number, y: number) => {
+    if (x >= 0 && y >= 0 && x < size && y < size) isFunc[y][x] = true;
+  };
+  for (let i = 0; i < size; i++) { markFunc(6, i); markFunc(i, 6); }
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) markFunc(cx + dx, cy + dy);
+  }
+  if (version >= 2) {
+    const numAlign = Math.floor(version / 7) + 2;
+    const step = Math.floor((version * 8 + numAlign * 3 + 5) / (numAlign * 4 - 4)) * 2;
+    const alignPos = [6];
+    for (let pos = version * 4 + 10; alignPos.length < numAlign; pos -= step) alignPos.splice(1, 0, pos);
+    for (let i = 0; i < alignPos.length; i++) {
+      for (let j = 0; j < alignPos.length; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === alignPos.length - 1) || (i === alignPos.length - 1 && j === 0)) continue;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) markFunc(alignPos[i] + dx, alignPos[j] + dy);
+      }
+    }
+  }
+  for (const [y, x] of copy1Coords) markFunc(x, y);
+  for (const [y, x] of copy2Coords) markFunc(x, y);
+  markFunc(8, size - 8);
+  if (version >= 7) {
+    for (let i = 0; i < 18; i++) {
+      const a = size - 11 + (i % 3);
+      const b = Math.floor(i / 3);
+      markFunc(a, b);
+      markFunc(b, a);
+    }
+  }
+
+  const maskFn = (m: number, x: number, y: number): boolean => {
+    switch (m) {
+      case 0: return (x + y) % 2 === 0;
+      case 1: return y % 2 === 0;
+      case 2: return x % 3 === 0;
+      case 3: return (x + y) % 3 === 0;
+      case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+      case 5: return ((x * y) % 2) + ((x * y) % 3) === 0;
+      case 6: return (((x * y) % 2) + ((x * y) % 3)) % 2 === 0;
+      default: return (((x + y) % 2) + ((x * y) % 3)) % 2 === 0;
+    }
+  };
+
+  const bits: number[] = [];
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) {
+      for (let j = 0; j < 2; j++) {
+        const x = right - j;
+        const upward = ((right + 1) & 2) === 0;
+        const y = upward ? size - 1 - vert : vert;
+        if (!isFunc[y][x]) {
+          const dark = modules[y][x] !== maskFn(mask, x, y);
+          bits.push(dark ? 1 : 0);
+        }
+      }
+    }
+  }
+
+  const rawCodewords = Math.floor(bits.length / 8);
+  const allCodewords: number[] = [];
+  for (let i = 0; i < rawCodewords; i++) {
+    let cw = 0;
+    for (let b = 0; b < 8; b++) cw = (cw << 1) | bits[i * 8 + b];
+    allCodewords.push(cw);
+  }
+
+  // Desintercalar bloques cortos/largos y comprobar síndromes Reed-Solomon == 0
+  const numBlocks = numBlocksTable[version];
+  const ecLen = ecPerBlockTable[version];
+  const numShortBlocks = numBlocks - (rawCodewords % numBlocks);
+  const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+  const shortDataLen = shortBlockLen - ecLen;
+
+  const dataBlocks: number[][] = Array.from({ length: numBlocks }, () => []);
+  const eccBlocks: number[][] = Array.from({ length: numBlocks }, () => []);
+  let idx = 0;
+  for (let i = 0; i < shortDataLen + 1; i++) {
+    for (let j = 0; j < numBlocks; j++) {
+      if (i !== shortDataLen || j >= numShortBlocks) dataBlocks[j].push(allCodewords[idx++]);
+    }
+  }
+  for (let i = 0; i < ecLen; i++) {
+    for (let j = 0; j < numBlocks; j++) eccBlocks[j].push(allCodewords[idx++]);
+  }
+
+  const gfMul = (a: number, b: number): number => {
+    let z = 0;
+    for (let i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >>> 7) * 0x11d);
+      z ^= ((b >>> i) & 1) * a;
+    }
+    return z;
+  };
+  for (let j = 0; j < numBlocks; j++) {
+    const poly = dataBlocks[j].concat(eccBlocks[j]);
+    let root = 1;
+    for (let r = 0; r < ecLen; r++) {
+      let syndrome = 0;
+      for (const coef of poly) syndrome = gfMul(syndrome, root) ^ coef;
+      expect(syndrome).toBe(0);
+      root = gfMul(root, 0x02);
+    }
+  }
+
+  const dataBytes = ([] as number[]).concat(...dataBlocks);
+  const dataBits: number[] = [];
+  for (const b of dataBytes) for (let i = 7; i >= 0; i--) dataBits.push((b >>> i) & 1);
+  const readBits = (offset: number, count: number): number => {
+    let v = 0;
+    for (let i = 0; i < count; i++) v = (v << 1) | dataBits[offset + i];
+    return v;
+  };
+  expect(readBits(0, 4)).toBe(0b0100); // Modo Byte
+  const lenBits = version <= 9 ? 8 : 16;
+  const byteLen = readBits(4, lenBits);
+  const out = new Uint8Array(byteLen);
+  for (let i = 0; i < byteLen; i++) out[i] = readBits(4 + lenBits + i * 8, 8);
+  return new TextDecoder().decode(out);
+}

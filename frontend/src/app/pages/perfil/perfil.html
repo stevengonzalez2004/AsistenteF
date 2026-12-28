@@ -235,6 +235,24 @@
           } @else {
             <div class="mfa-setup-box">
               <h3>1. Registra esta clave en tu app autenticadora</h3>
+              @if (mfaQrSvg(); as qr) {
+                <div class="mfa-qr-section">
+                  <div class="mfa-qr-frame">
+                    <svg
+                      class="mfa-qr-svg"
+                      [attr.viewBox]="qr.viewBox"
+                      width="196"
+                      height="196"
+                      role="img"
+                      aria-label="Código QR para aplicación autenticadora"
+                    >
+                      <rect [attr.width]="qr.totalSize" [attr.height]="qr.totalSize" fill="#ffffff" />
+                      <path [attr.d]="qr.path" fill="#000000" shape-rendering="crispEdges" />
+                    </svg>
+                  </div>
+                  <p class="field-hint mfa-qr-hint">Escanea este código QR con tu aplicación autenticadora. Si no puedes usar la cámara, ingresa la clave manual debajo.</p>
+                </div>
+              }
               <div class="mfa-secret-row">
                 <span class="mfa-label">Clave secreta (Base32)</span>
                 <div class="mfa-copy-row">
