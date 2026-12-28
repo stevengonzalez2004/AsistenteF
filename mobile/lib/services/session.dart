@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api.dart';
+import 'google_auth.dart' as google_auth;
 
 abstract interface class Vault {
   Future<String?> get(String name);
@@ -38,8 +39,10 @@ class MfaRequired implements Exception {
 class Session {
   final Api api;
   final Vault vault;
+  final Future<void> Function() _googleSignOut;
   RecordData? profile;
-  Session(this.api, this.vault) {
+  Session(this.api, this.vault, {Future<void> Function()? googleSignOut})
+    : _googleSignOut = googleSignOut ?? google_auth.signOut {
     api.onTokensUpdated = (token, refreshToken) async {
       await vault.set('session', token);
       await vault.set('refresh_session', refreshToken);
@@ -64,6 +67,9 @@ class Session {
     api.token = null;
     api.refreshToken = null;
     profile = null;
+    try {
+      await _googleSignOut();
+    } catch (_) {}
     await vault.set('session', null);
     await vault.set('refresh_session', null);
   }

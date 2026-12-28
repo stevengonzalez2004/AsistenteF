@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 
-const String kInstalledVersion = '2.1.4';
+const String kInstalledVersion = '2.1.5';
 const String kLatestReleaseApiUrl =
     'https://api.github.com/repos/stevengonzalez2004/AsistenteF/releases/latest';
 const String kLatestApkUrl =

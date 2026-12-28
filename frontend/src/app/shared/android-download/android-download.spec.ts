@@ -54,7 +54,7 @@ describe('Descarga App Android (APK)', () => {
 
     const text = el.textContent || '';
     expect(text).toContain('Descargar App Android (APK)');
-    expect(text).toContain('v2.1.4');
+    expect(text).toContain('v2.1.5');
     expect(text).toContain(APK_RELEASE.sizeLabel);
     expect(text).toContain('Instalar aplicaciones desconocidas');
     expect(el.querySelectorAll('.apk-steps li').length).toBe(3);

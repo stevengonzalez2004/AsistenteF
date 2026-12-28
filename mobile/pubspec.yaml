@@ -1,7 +1,7 @@
 name: finanzas
 description: "Cliente Android del Asistente Financiero."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 2.1.4+5
+version: 2.1.5+6
 environment:
   sdk: ^3.12.2
 dependencies:

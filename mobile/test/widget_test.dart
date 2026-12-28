@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:finanzas/api.dart';
 import 'package:finanzas/main.dart';
+import 'package:finanzas/services/google_auth.dart' as google_auth;
 import 'package:finanzas/services/session.dart';
 import 'package:finanzas/services/updater.dart';
 import 'package:flutter/material.dart';
@@ -191,6 +192,44 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('USD 20.00'), findsOneWidget);
     expect(await vault.get('session'), 'google-mfa-verified-token');
+  });
+
+  test('Google auth limpia sesión previa antes de signIn y Session.clear invoca signOut seguro', () async {
+    final calls = <String>[];
+    String? seenServerClientId;
+    final token = await google_auth.authenticateWithGoogle(
+      'web-client-force-picker.apps.googleusercontent.com',
+      gatewayFactory: ([serverClientId]) {
+        seenServerClientId = serverClientId;
+        return _FakeGoogleGateway(calls, throwOnSignOut: true, token: 'picker-token');
+      },
+    );
+    expect(seenServerClientId, 'web-client-force-picker.apps.googleusercontent.com');
+    expect(calls, ['signOut', 'signIn']);
+    expect(token, 'picker-token');
+
+    final signOutCalls = <String>[];
+    await google_auth.signOut(
+      gatewayFactory: ([serverClientId]) =>
+          _FakeGoogleGateway(signOutCalls, throwOnSignOut: true),
+    );
+    expect(signOutCalls, ['signOut']);
+
+    var sessionGoogleSignOutCount = 0;
+    final vault = Memory();
+    await vault.set('session', 'active-token');
+    final session = Session(
+      Fake(),
+      vault,
+      googleSignOut: () async {
+        sessionGoogleSignOutCount++;
+        throw Exception('No active Google session');
+      },
+    );
+    await session.clear();
+    expect(sessionGoogleSignOutCount, 1);
+    expect(await vault.get('session'), isNull);
+    expect(kInstalledVersion, '2.1.5');
   });
 
   testWidgets(
@@ -735,6 +774,26 @@ class _GoogleFake extends Fake {
 }
 
 class _RealHttpOverrides extends HttpOverrides {}
+
+class _FakeGoogleGateway implements google_auth.GoogleSignInGateway {
+  final List<String> calls;
+  final bool throwOnSignOut;
+  final String? token;
+
+  _FakeGoogleGateway(this.calls, {this.throwOnSignOut = false, this.token});
+
+  @override
+  Future<void> signOut() async {
+    calls.add('signOut');
+    if (throwOnSignOut) throw StateError('sin sesión');
+  }
+
+  @override
+  Future<String?> signInAndGetIdToken() async {
+    calls.add('signIn');
+    return token;
+  }
+}
 
 class _AuditorFake extends Fake {
   @override
