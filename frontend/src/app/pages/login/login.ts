@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { LoginMfaChallengeResponse } from '../../core/models';
 import { nonBlank, passwordChecks, passwordLength, passwordMatchesIdentity, PERSON_NAME, validBirthDate } from '../../core/input-validation';
 import { CURRENCIES } from '../../core/currency.service';
 
@@ -68,6 +69,14 @@ export class Login implements OnInit {
     this.cargando.set(false);
     this.error.set(err?.status === 0 ? 'No se puede conectar al servidor. Revisa tu conexión o comprueba que el servidor local esté iniciado.' :
       err?.error?.message || fallback);
+  }
+  onGoogleMfaChallenge(response: LoginMfaChallengeResponse): void {
+    this.mfaToken = response.mfa_token;
+    this.mfaCorreo.set(response.usuario?.correo || '');
+    this.mfaForm.reset();
+    this.error.set('');
+    this.mensaje.set(response.message || 'Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.');
+    this.modo.set('mfa');
   }
   ingresar(): void {
     if (this.cargando()) return;

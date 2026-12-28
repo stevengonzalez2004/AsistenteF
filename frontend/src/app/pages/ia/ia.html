@@ -1,22 +1,18 @@
 <main class="ia-shell">
     <header class="topbar">
         <div>
-            <p>TU COPILOTO FINANCIERO</p>
-            <h1>Entiende tu dinero.</h1><span class="ia-subtitle">Una conversación para ver tus finanzas con más claridad.</span>
+            <p class="eyebrow">{{ todayLabel }}</p>
+            <h1>Asistente IA</h1>
         </div>
+        @if (estadoIA()) { <p role="status" class="ia-status">{{ estadoIA() }}</p> }
     </header>
-
-    <p role="status" class="ia-status">{{ estadoIA() }}</p>
     @if (habilitada()) {
-    <p class="ia-privacy">Si activas Groq, el servidor comparte el resumen del tema consultado. La IA puede equivocarse y no modifica tus movimientos.</p>
-    <app-panel-card titulo="Asistente financiero" icon="smart_toy">
+    <section class="workspace" aria-label="Consultas y análisis financieros">
         <mat-tab-group animationDuration="200ms" (selectedTabChange)="onTabChange($event.index)">
             <mat-tab label="Preguntar a la IA">
                 <div class="chat-shell">
-                    <div class="chat-mensajes">
-                        @if (mensajes().length === 0) {
-                        <p class="empty">Pregúntale a la IA sobre tus finanzas: "¿Cuánto gasté este mes?", "¿Cómo va mi balance?", etc.</p>
-                        }
+                    @if (mensajes().length || enviandoPregunta()) {
+                    <div class="chat-mensajes" role="log" aria-label="Conversación">
                         @for (mensaje of mensajes(); track $index) {
                         <div class="burbuja" [class.burbuja-user]="mensaje.rol === 'user'" [class.burbuja-ia]="mensaje.rol === 'ia'">
                             <p>{{ mensaje.texto }}</p>
@@ -29,27 +25,23 @@
                         }
                     </div>
 
-                    <app-notice tipo="danger" [mensaje]="errorChat()" />
-
+                    }
+                    @if (errorChat()) { <app-notice tipo="danger" [mensaje]="errorChat()" /> }
                     @if (!isAuditor) {
-                    @for(q of ['¿Cuánto gasté este mes?', '¿Cómo van mis metas?', 'Comparar con el mes anterior'];track q){<button mat-button (click)="preguntaActual.set(q)">{{q}}</button>}
+                    <div class="suggestions">
+
+                    @for(q of ['¿Cuánto gasté este mes?', '¿Cómo van mis metas?', 'Comparar con el mes anterior'];track q){<button type="button" (click)="preguntaActual.set(q); pregunta.focus()">{{q}}</button>}
+                    </div>
                     <div class="chat-input-row">
-                        <mat-form-field appearance="outline" class="chat-input">
-                            <mat-label>Escribe tu pregunta</mat-label>
-                            <input
-                                matInput
-                                [ngModel]="preguntaActual()"
-                                (ngModelChange)="preguntaActual.set($event)"
-                                (keydown.enter)="enviarPregunta()"
-                                [disabled]="enviandoPregunta()"
-                            />
-                        </mat-form-field>
-                        <button mat-flat-button color="primary" (click)="enviarPregunta()" [disabled]="enviandoPregunta() || !preguntaActual().trim()">
+                        <input #pregunta class="chat-input" aria-label="Escribe tu pregunta" placeholder="Escribe tu pregunta"
+                            [ngModel]="preguntaActual()" (ngModelChange)="preguntaActual.set($event)"
+                            (keydown.enter)="enviarPregunta()" [disabled]="enviandoPregunta()" />
+                        <button class="send" aria-label="Enviar pregunta" (click)="enviarPregunta()" [disabled]="enviandoPregunta() || !preguntaActual().trim()">
                             <mat-icon>send</mat-icon>
                         </button>
                     </div>
                     } @else {
-                    <p class="muted" role="status">Modo Auditor · Solo lectura. El envío de preguntas está deshabilitado; puedes consultar las pestañas de análisis.</p>
+                    <p role="status">Modo Auditor · Solo lectura. Puedes consultar las pestañas de análisis.</p>
                     }
                 </div>
             </mat-tab>
@@ -82,6 +74,7 @@
             </mat-tab>
             }
         </mat-tab-group>
-    </app-panel-card>
+    </section>
+    <p class="ia-privacy">Con Groq activo, se comparte el resumen del tema consultado. La IA puede equivocarse y no modifica tus movimientos.</p>
     }
 </main>

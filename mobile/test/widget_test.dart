@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:finanzas/api.dart';
 import 'package:finanzas/main.dart';
 import 'package:finanzas/services/session.dart';
+import 'package:finanzas/services/updater.dart';
 import 'package:flutter/material.dart';
 
 class Memory implements Vault {
@@ -73,6 +74,125 @@ class Fake extends Api {
 }
 
 void main() {
+  testWidgets('Navegación compacta y preferencias a 360 px', (t) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final vault = Memory();
+    await vault.set('session', 'local-test');
+    await t.pumpWidget(Finanzas(api: Fake(), vault: vault));
+    await t.pumpAndSettle();
+    for (final label in ['Ampliar texto', 'Alto contraste', 'Modo oscuro']) {
+      await t.tap(find.byTooltip(label));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    }
+    expect(await vault.get('contrast'), 'true');
+    expect(await vault.get('large'), 'true');
+    expect(await vault.get('theme'), 'light');
+    await t.drag(find.text('Carteras'), const Offset(-230, 0));
+    await t.pumpAndSettle();
+    final assistant = find.byKey(const ValueKey('nav-Asistente'));
+    await t.ensureVisible(assistant);
+    await t.pumpAndSettle();
+    await t.tap(assistant);
+    await t.pumpAndSettle();
+    expect(find.text('Nueva pregunta'), findsOneWidget);
+    await t.tap(find.byTooltip('Más'));
+    await t.pumpAndSettle();
+    expect(find.text('Planificación'), findsOneWidget);
+  });
+
+  test('isNewerReleaseVersion compara etiquetas de GitHub Releases correctamente', () {
+    expect(isNewerReleaseVersion('v2.1.3', '2.1.4'), isFalse);
+    expect(isNewerReleaseVersion('v2.1.4', '2.1.4'), isFalse);
+    expect(isNewerReleaseVersion('2.1.4', '2.1.4'), isFalse);
+    expect(isNewerReleaseVersion('v2.1.5', '2.1.4'), isTrue);
+    expect(isNewerReleaseVersion('2.2.0', '2.1.4'), isTrue);
+    expect(isNewerReleaseVersion('v3.0', '2.1.4'), isTrue);
+    expect(isNewerReleaseVersion('v2.1.0-BL2', '2.1.4'), isFalse);
+    expect(isNewerReleaseVersion('invalid-tag', '2.1.4'), isFalse);
+  });
+
+  testWidgets('Auto-actualizador muestra aviso discreto y abre descarga APK externa', (t) async {
+    final launchedUrls = <String>[];
+    final updater = AppUpdater(
+      currentVersion: '2.1.4',
+      releaseFetcher: () async => 'v2.1.5',
+      externalLauncher: (url) async => launchedUrls.add(url),
+    );
+    final vault = Memory();
+    await vault.set('session', 'local-test');
+    await t.pumpWidget(Finanzas(api: Fake(), vault: vault, updater: updater));
+    await t.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('update-banner')), findsOneWidget);
+    expect(find.text('Nueva versión v2.1.5 disponible'), findsOneWidget);
+
+    await t.tap(find.text('Actualizar'));
+    await t.pumpAndSettle();
+    expect(launchedUrls, [kLatestApkUrl]);
+
+    await t.tap(find.byKey(const ValueKey('nav-Más')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('Buscar actualizaciones'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await t.tap(find.text('Buscar actualizaciones'));
+    await t.pumpAndSettle();
+    expect(launchedUrls.length, 2);
+    expect(launchedUrls.last, kLatestApkUrl);
+  });
+
+  testWidgets('Google Sign-In se oculta si enabled=false y soporta MFA cuando enabled=true', (t) async {
+    // Caso 1: deshabilitado -> botón oculto
+    await t.pumpWidget(Finanzas(api: _GoogleFake(enabled: false), vault: Memory()));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('google-signin-btn')), findsNothing);
+
+    // Caso 2: habilitado con MFA -> pasa serverClientId, envía idToken y abre paso MFA
+    String? seenClientId;
+    final googleApi = _GoogleFake(
+      enabled: true,
+      clientId: 'render-web-client.apps.googleusercontent.com',
+      requireMfa: true,
+    );
+    final vault = Memory();
+    await t.pumpWidget(
+      Finanzas(
+        key: UniqueKey(),
+        api: googleApi,
+        vault: vault,
+        googleSignIn: (serverClientId) async {
+          seenClientId = serverClientId;
+          return 'fake-google-id-token';
+        },
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('google-signin-btn')), findsOneWidget);
+
+    await t.tap(find.byKey(const ValueKey('google-signin-btn')));
+    await t.pumpAndSettle();
+    expect(seenClientId, 'render-web-client.apps.googleusercontent.com');
+    expect(googleApi.receivedIdToken, 'fake-google-id-token');
+    expect(find.text('Verificación en dos pasos'), findsOneWidget);
+
+    await t.enterText(find.byType(TextField), '123456');
+    await t.tap(find.text('Verificar'));
+    await t.pumpAndSettle();
+    expect(find.text('USD 20.00'), findsOneWidget);
+    expect(await vault.get('session'), 'google-mfa-verified-token');
+  });
+
   testWidgets(
     'RF-01 registro y recuperación esperan la entrada sin indicar carga',
     (t) async {
@@ -127,7 +247,7 @@ void main() {
     await t.tap(find.text('Ingresar'));
     await t.pumpAndSettle();
     expect(find.text('USD 20.00'), findsOneWidget);
-    await t.tap(find.byIcon(Icons.account_balance_wallet_outlined));
+    await t.tap(find.byKey(const ValueKey('nav-Carteras')));
     await t.pumpAndSettle();
     expect(find.text('Caja'), findsOneWidget);
     await t.tap(find.text('Nueva cartera'));
@@ -198,7 +318,12 @@ void main() {
             req.response.write(jsonEncode({'success': false}));
           } else {
             req.response.statusCode = 201;
-            req.response.write(jsonEncode({'success': true, 'data': {'id': 99}}));
+            req.response.write(
+              jsonEncode({
+                'success': true,
+                'data': {'id': 99},
+              }),
+            );
           }
           await req.response.close();
           return;
@@ -263,7 +388,7 @@ void main() {
       expect(find.text('Registrar'), findsNothing);
 
       // En Carteras: sin botón Nueva cartera ni acciones Editar/Cerrar.
-      await t.tap(find.byIcon(Icons.account_balance_wallet_outlined));
+      await t.tap(find.byKey(const ValueKey('nav-Carteras')));
       await t.pumpAndSettle();
       expect(find.text('Caja'), findsOneWidget);
       expect(find.text('Nueva cartera'), findsNothing);
@@ -271,7 +396,7 @@ void main() {
       expect(find.text('Cerrar'), findsNothing);
 
       // En Auditoría: indicadores globales y eventos de bitácora.
-      await t.tap(find.byIcon(Icons.fact_check_outlined));
+      await t.tap(find.byKey(const ValueKey('nav-Auditoría')));
       await t.pumpAndSettle();
       expect(find.text('Indicadores globales'), findsOneWidget);
       expect(find.text('Usuarios activos'), findsOneWidget);
@@ -282,13 +407,18 @@ void main() {
       await t.scrollUntilVisible(
         find.text('LOGIN · USUARIO'),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       expect(find.text('LOGIN · USUARIO'), findsOneWidget);
       expect(find.textContaining('admin@example.test'), findsOneWidget);
 
       // En Más: aparece la opción Auditoría.
-      await t.tap(find.byIcon(Icons.grid_view));
+      await t.tap(find.byKey(const ValueKey('nav-Más')));
       await t.pumpAndSettle();
       expect(find.text('Auditoría'), findsWidgets);
     },
@@ -342,12 +472,17 @@ void main() {
       await t.pumpWidget(Finanzas(api: api, vault: vault));
       await t.pumpAndSettle();
 
-      await t.tap(find.byIcon(Icons.grid_view));
+      await t.tap(find.byKey(const ValueKey('nav-Más')));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(
         find.text('Seguridad MFA'),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await t.tap(find.text('Seguridad MFA'));
       await t.pumpAndSettle();
@@ -368,7 +503,12 @@ void main() {
       await t.scrollUntilVisible(
         find.text('Verificar y activar'),
         150,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await t.ensureVisible(find.text('Verificar y activar'));
       await t.pumpAndSettle();
@@ -533,6 +673,67 @@ class _MfaFake extends Fake {
   }
 }
 
+class _GoogleFake extends Fake {
+  final bool enabled;
+  final String? clientId;
+  final bool requireMfa;
+  String? receivedIdToken;
+
+  _GoogleFake({
+    this.enabled = false,
+    this.clientId = 'web-client-123.apps.googleusercontent.com',
+    this.requireMfa = false,
+  });
+
+  @override
+  Future<RecordData> call(String path, [RecordData? body]) async {
+    if (path == 'auth/google/config') {
+      return {'enabled': enabled, 'clientId': enabled ? clientId : null};
+    }
+    if (path == 'auth/google') {
+      receivedIdToken = body?['idToken'] as String?;
+      if (requireMfa) {
+        return {
+          'mfa_required': true,
+          'mfa_token': 'google-mfa-temp',
+          'message': 'Se requiere código MFA para completar acceso con Google.',
+          'usuario': {
+            'id': 4,
+            'correo': 'google@example.test',
+            'rol': 'USUARIO',
+          },
+        };
+      }
+      return {
+        'token': 'google-session-token',
+        'refreshToken': 'google-refresh-token',
+        'usuario': {
+          'id': 4,
+          'nombre': 'Usuario Google',
+          'correo': 'google@example.test',
+          'rol': 'USUARIO',
+          'moneda': 'USD',
+        },
+      };
+    }
+    if (path == 'auth/mfa/verify-login') {
+      return {
+        'token': 'google-mfa-verified-token',
+        'refreshToken': 'google-mfa-refresh-token',
+        'usuario': {
+          'id': 4,
+          'nombre': 'Usuario Google',
+          'correo': 'google@example.test',
+          'rol': 'USUARIO',
+          'moneda': 'USD',
+          'mfa_enabled': true,
+        },
+      };
+    }
+    return super.call(path, body);
+  }
+}
+
 class _RealHttpOverrides extends HttpOverrides {}
 
 class _AuditorFake extends Fake {
@@ -554,11 +755,7 @@ class _AuditorFake extends Fake {
           'resumen': {
             'totalEventos': 42,
             'eventosUltimas24h': 7,
-            'usuariosPorRol': {
-              'USUARIO': 10,
-              'ADMINISTRADOR': 1,
-              'AUDITOR': 1,
-            },
+            'usuariosPorRol': {'USUARIO': 10, 'ADMINISTRADOR': 1, 'AUDITOR': 1},
             'accionesFrecuentes': [
               {'accion': 'LOGIN', 'cantidad': 15},
             ],

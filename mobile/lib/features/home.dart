@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../services/session.dart';
+import '../services/updater.dart';
 import '../shared/fields.dart';
 import 'mfa.dart';
+part 'navigation.dart';
 part 'dashboard.dart';
 part 'operations.dart';
 part 'spaces.dart';
@@ -29,7 +31,19 @@ class Home extends StatefulWidget {
   final Session session;
   final VoidCallback exit;
   final ValueChanged<bool> theme;
-  const Home(this.session, this.exit, this.theme, {super.key});
+  final bool large, contrast;
+  final AppUpdater? updater;
+  final void Function(String, bool) onDisplay;
+  const Home(
+    this.session,
+    this.exit,
+    this.theme, {
+    super.key,
+    required this.large,
+    required this.contrast,
+    this.updater,
+    required this.onDisplay,
+  });
   @override
   State<Home> createState() => _HomeState();
 }
@@ -57,6 +71,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       message = '',
       search = '',
       month = today().substring(0, 7);
+  String? availableUpdateTag;
+  late final AppUpdater _updater = widget.updater ?? AppUpdater();
   bool busy = false, hidden = false, pending = false, failed = false;
   int? groupId;
   Timer? timer;
@@ -66,6 +82,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     refresh();
+    unawaited(checkUpdateSilently());
     timer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (!busy &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -218,6 +235,49 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   Future<void> refresh() => run(load);
+  Future<void> checkUpdateSilently() async {
+    final result = await _updater.checkLatest();
+    if (mounted && result.hasUpdate && result.latestTag != null) {
+      setState(() => availableUpdateTag = result.latestTag);
+    }
+  }
+  Future<void> checkForUpdatesManually() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      failed = false;
+      message = '';
+    });
+    try {
+      final result = await _updater.checkLatest();
+      if (!mounted) return;
+      if (result.hasUpdate && result.latestTag != null) {
+        availableUpdateTag = result.latestTag;
+        await _updater.openDownload(result.downloadUrl);
+        message = 'Abriendo descarga de ${result.latestTag}.';
+      } else {
+        availableUpdateTag = null;
+        message = 'Ya tienes la última versión instalada (v$kInstalledVersion).';
+      }
+    } catch (_) {
+      failed = true;
+      message = 'No se pudo abrir el enlace de actualización.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+  Future<void> openUpdateDownload() async {
+    try {
+      await _updater.openDownload();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          failed = true;
+          message = 'No se pudo abrir el enlace de descarga.';
+        });
+      }
+    }
+  }
   void toggleAmounts() => setState(() => hidden = !hidden);
   void setMfaEnabled(bool enabled) => setState(() {
     profile = {...profile, 'mfa_enabled': enabled};
@@ -315,7 +375,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   });
   Widget heading(String title) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 10),
+    padding: const EdgeInsets.only(top: 10, bottom: 6),
     child: Text(
       title,
       style: Theme.of(
@@ -324,15 +384,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ),
   );
   Widget empty([String text = 'Aún no hay registros.']) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 18),
+    padding: const EdgeInsets.symmetric(vertical: 10),
     child: Text(text),
   );
   Widget box(Widget child) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(16),
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      borderRadius: BorderRadius.circular(14),
     ),
     child: child,
   );
@@ -346,7 +407,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     VoidCallback? tap,
   }) => InkWell(
     onTap: tap,
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(14),
     child: box(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -396,7 +457,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget action(String title, VoidCallback fn) =>
       TextButton(onPressed: fn, child: Text(title));
   Widget add(String title, VoidCallback fn) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.only(bottom: 8),
     child: FilledButton.icon(
       onPressed: fn,
       icon: const Icon(Icons.add),
@@ -543,10 +604,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   };
   @override
   Widget build(BuildContext context) {
-    final tabs = isAuditor
-        ? const ['Inicio', 'Movimientos', 'Auditoría', 'Carteras', 'Más']
-        : const ['Inicio', 'Movimientos', 'Registrar', 'Carteras', 'Más'];
-    final index = tabs.indexOf(page);
     final hasNotices = rows(
       alerts['items'] ?? [],
     ).any((a) => a['leido'] == false);
@@ -556,34 +613,70 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         if (!pop) go(page == 'Detalle' ? 'Espacios' : 'Inicio');
       },
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: index < 0
-              ? BackButton(
-                  onPressed: () => go(page == 'Detalle' ? 'Espacios' : 'Más'),
-                )
-              : null,
-          title: Text(page == 'Inicio' ? 'Mis finanzas' : page),
-          actions: [
-            IconButton(
-              tooltip: 'Actualizar',
-              onPressed: refresh,
-              icon: const Icon(Icons.refresh),
-            ),
-            IconButton(
-              tooltip: 'Notificaciones',
-              onPressed: () => go('Notificaciones'),
-              icon: Badge(
-                isLabelVisible: hasNotices,
-                child: const Icon(Icons.notifications_none),
-              ),
-            ),
-          ],
-        ),
         body: SafeArea(
           child: Column(
             children: [
+              navigation(hasNotices),
+              if (!_sections.containsKey(page) && page != 'Auditoría')
+                Row(
+                  children: [
+                    BackButton(
+                      onPressed: () => go(
+                        page == 'Detalle'
+                            ? 'Espacios'
+                            : page == 'Más'
+                            ? 'Inicio'
+                            : 'Más',
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        page,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
               if (busy) const LinearProgressIndicator(),
+              if (availableUpdateTag != null)
+                Container(
+                  key: const ValueKey('update-banner'),
+                  margin: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _blue.withValues(alpha: 0.45)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.system_update_alt_rounded,
+                        size: 18,
+                        color: _blue,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Nueva versión $availableUpdateTag disponible',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: openUpdateDownload,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _blue,
+                          minimumSize: const Size(48, 34),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        child: const Text('Actualizar'),
+                      ),
+                    ],
+                  ),
+                ),
               if (message.isNotEmpty)
                 ListTile(
                   title: Text(message),
@@ -627,7 +720,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     child: ListView(
                       controller: scroll,
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
                       children: panel.isEmpty
                           ? [
                               if (!busy) action('Reintentar', refresh),
@@ -640,46 +733,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               ),
             ],
           ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index < 0 ? 4 : index,
-          height: 72,
-          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-          onDestinationSelected: (i) {
-            if (!busy) go(tabs[i]);
-          },
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              label: 'Inicio',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              label: 'Movimientos',
-            ),
-            if (isAuditor)
-              const NavigationDestination(
-                icon: Icon(Icons.fact_check_outlined),
-                label: 'Auditoría',
-              )
-            else
-              const NavigationDestination(
-                icon: Icon(
-                  Icons.add_circle,
-                  size: 38,
-                  color: Color(0xff087f6b),
-                ),
-                label: 'Registrar',
-              ),
-            const NavigationDestination(
-              icon: Icon(Icons.account_balance_wallet_outlined),
-              label: 'Carteras',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.grid_view),
-              label: 'Más',
-            ),
-          ],
         ),
       ),
     );

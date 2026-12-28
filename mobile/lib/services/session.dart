@@ -84,8 +84,7 @@ class Session {
     await vault.set('refresh_session', api.refreshToken);
   }
 
-  Future<void> login(RecordData input) async {
-    final result = await api.call('auth/login', input);
+  Future<void> _handleLoginResult(RecordData result, {String? fallbackCorreo}) async {
     if (result['mfa_required'] == true) {
       final mfaToken = result['mfa_token'];
       if (mfaToken is! String || mfaToken.isEmpty) {
@@ -96,7 +95,7 @@ class Session {
           : null;
       final correo = usuario?['correo'] is String
           ? usuario!['correo'] as String
-          : (input['correo'] is String ? input['correo'] as String : null);
+          : fallbackCorreo;
       final message =
           result['message'] is String &&
               (result['message'] as String).isNotEmpty
@@ -110,6 +109,33 @@ class Session {
       );
     }
     await _persistLogin(result);
+  }
+
+  Future<void> login(RecordData input) async {
+    final result = await api.call('auth/login', input);
+    await _handleLoginResult(
+      result,
+      fallbackCorreo: input['correo'] is String ? input['correo'] as String : null,
+    );
+  }
+
+  Future<String?> fetchGoogleClientId() async {
+    try {
+      final config = await api.call('auth/google/config');
+      if (config['enabled'] == true &&
+          config['clientId'] is String &&
+          (config['clientId'] as String).trim().isNotEmpty) {
+        return (config['clientId'] as String).trim();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> loginWithGoogle(String idToken) async {
+    final result = await api.call('auth/google', {'idToken': idToken});
+    await _handleLoginResult(result);
   }
 
   Future<void> verifyMfa(String mfaToken, String code) async {

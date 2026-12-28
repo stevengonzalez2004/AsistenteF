@@ -31,10 +31,16 @@ describe('Aplicación local y navegación', () => {
     expect(tools).toEqual(['Tema oscuro','Texto grande','Alto contraste']);
     expect(html.querySelector('nav')?.textContent).not.toContain('Movimientos');
     app.toggleMobile();fixture.detectChanges();
-    expect(html.querySelector('#mobile-navigation')).toBeTruthy();
+    const mobileNav=html.querySelector('#mobile-navigation') as HTMLElement;
+    expect(mobileNav).toBeTruthy();
+    expect(html.querySelector('.site-header')?.contains(mobileNav)).toBeFalse();
     expect(document.body.classList.contains('af-menu-open')).toBeTrue();
     app.toggleText();expect(document.documentElement.classList.contains('af-large-text')).toBeTrue();
     expect(localStorage.getItem('af_large_text')).toBe('true');
+    const mobileStyle=getComputedStyle(mobileNav);
+    const firstLink=mobileNav.querySelector('a') as HTMLElement;
+    expect(mobileStyle.overflowY).toBe('auto');
+    expect(getComputedStyle(firstLink).flexShrink).toBe('0');
     app.closeMenus();expect(app.mobileOpen()).toBeFalse();expect(document.body.classList.contains('af-menu-open')).toBeFalse();
   });
 });

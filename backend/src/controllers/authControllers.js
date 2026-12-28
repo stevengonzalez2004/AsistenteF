@@ -69,9 +69,10 @@ exports.loginConGoogle = async (req, res, next) => {
         }
 
         // Verificación criptográfica oficial con el Client ID de Google Cloud Console
+        const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
         let ticket;
         try {
-            ticket = await googleClient.verifyIdToken({
+            ticket = await client.verifyIdToken({
                 idToken: tokenGoogle,
                 audience: process.env.GOOGLE_CLIENT_ID,
             });
@@ -123,6 +124,26 @@ exports.loginConGoogle = async (req, res, next) => {
             // Asignar foto de Google SOLO SI la cuenta no tiene foto previa
             await require('../config/db').query('UPDATE usuarios SET foto_url = $1 WHERE id = $2', [fotoUrl, usuario.id]);
             usuario.foto_url = fotoUrl;
+        }
+
+        if (usuario.mfa_enabled === true) {
+            const secret = process.env.JWT_SECRET;
+            if (!secret) {
+                throw new Error('ERROR CRÍTICO: La variable JWT_SECRET no está definida en las variables de entorno.');
+            }
+            const mfaToken = jwt.sign(
+                { id: usuario.id, correo: usuario.correo, rol: usuario.rol || 'USUARIO', version: usuario.token_version || 0, scope: 'mfa_pending' },
+                secret,
+                { algorithm: 'HS256', expiresIn: '5m' }
+            );
+            req.usuario = { id: usuario.id, correo: usuario.correo, rol: usuario.rol || 'USUARIO' };
+            await registrarAuditoria(req, { accion: 'MFA_CHALLENGE', entidad: 'usuarios', entidadId: usuario.id, detalle: { metodo: 'TOTP', proveedor: 'GOOGLE' } });
+            return res.status(200).json({
+                mfa_required: true,
+                mfa_token: mfaToken,
+                message: 'Se requiere código de verificación de dos pasos (MFA).',
+                usuario: { id: usuario.id, correo: usuario.correo, rol: usuario.rol || 'USUARIO' },
+            });
         }
 
         await usuariosModel.ActualizarUltimoLogin(usuario.id);

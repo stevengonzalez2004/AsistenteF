@@ -1,22 +1,66 @@
 import 'package:flutter/material.dart';
+import '../services/google_auth.dart';
 import '../services/session.dart';
 import '../shared/fields.dart';
 
 class Login extends StatefulWidget {
   final Session session;
   final VoidCallback done;
-  const Login(this.session, this.done, {super.key});
+  final GoogleIdTokenProvider? googleSignIn;
+  const Login(this.session, this.done, {super.key, this.googleSignIn});
   @override
   State<Login> createState() => _LoginState();
 }
 
 class _LoginState extends State<Login> {
   String message = '';
+  String? googleClientId;
   bool busy = false;
   MfaRequired? mfaChallenge;
   final email = TextEditingController(),
       password = TextEditingController(),
       mfaCode = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    _loadGoogleConfig();
+  }
+
+  Future<void> _loadGoogleConfig() async {
+    final clientId = await widget.session.fetchGoogleClientId();
+    if (mounted && clientId != null) {
+      setState(() => googleClientId = clientId);
+    }
+  }
+
+  Future<void> signInWithGoogle() async {
+    final clientId = googleClientId;
+    if (busy || clientId == null) return;
+    setState(() {
+      busy = true;
+      message = '';
+    });
+    try {
+      final provider = widget.googleSignIn ?? defaultGoogleIdTokenProvider;
+      final idToken = await provider(clientId);
+      if (idToken == null) return;
+      await widget.session.loginWithGoogle(idToken);
+      password.clear();
+      widget.done();
+    } on MfaRequired catch (mfa) {
+      mfaChallenge = mfa;
+      mfaCode.clear();
+      message = mfa.message;
+    } catch (e) {
+      message = e.toString();
+    } finally {
+      if (mounted) {
+        setState(() {
+          busy = false;
+        });
+      }
+    }
+  }
   @override
   void dispose() {
     email.dispose();
@@ -140,7 +184,7 @@ class _LoginState extends State<Login> {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(26),
+          padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Column(
@@ -149,21 +193,21 @@ class _LoginState extends State<Login> {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: CircleAvatar(
-                    radius: 29,
-                    backgroundColor: Color(0xff087f6b),
+                    radius: 23,
+                    backgroundColor: Color(0xff1f6fe5),
                     child: Icon(
-                      Icons.account_balance_wallet_outlined,
+                      Icons.insights_rounded,
                       color: Colors.white,
                       size: 30,
                     ),
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 16),
                 Text(
                   mfaChallenge != null
                       ? 'Verificación en dos pasos'
                       : 'Mis finanzas',
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -235,6 +279,25 @@ class _LoginState extends State<Login> {
                     onPressed: busy ? null : () => send(0),
                     child: const Text('Ingresar'),
                   ),
+                  if (googleClientId != null) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      key: const ValueKey('google-signin-btn'),
+                      onPressed: busy ? null : signInWithGoogle,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 42),
+                        side: const BorderSide(color: Color(0xff1f6fe5)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.login_rounded,
+                        color: Color(0xff1f6fe5),
+                      ),
+                      label: const Text('Continuar con Google'),
+                    ),
+                  ],
                   TextButton(
                     onPressed: () => send(1),
                     child: const Text('Crear cuenta'),

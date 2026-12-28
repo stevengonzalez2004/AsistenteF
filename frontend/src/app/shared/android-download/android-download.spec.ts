@@ -10,6 +10,18 @@ import { AuthService } from '../../core/auth.service';
 import { environment } from '../../../environments/environment';
 
 describe('Descarga App Android (APK)', () => {
+  const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
+  afterEach(() => {
+    if (originalClipboardDescriptor) {
+      Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+    } else {
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    }
+    localStorage.clear();
+    document.documentElement.classList.remove('af-large-text', 'af-high-contrast');
+  });
+
   it('renderiza enlace de descarga directa, QR SVG local, metadatos y SHA-256 con copia', async () => {
     const fetchSpy = spyOn(window, 'fetch');
     const writeTextSpy = jasmine.createSpy('writeText').and.resolveTo();
@@ -42,7 +54,7 @@ describe('Descarga App Android (APK)', () => {
 
     const text = el.textContent || '';
     expect(text).toContain('Descargar App Android (APK)');
-    expect(text).toContain('v2.1.3');
+    expect(text).toContain('v2.1.4');
     expect(text).toContain(APK_RELEASE.sizeLabel);
     expect(text).toContain('Instalar aplicaciones desconocidas');
     expect(el.querySelectorAll('.apk-steps li').length).toBe(3);

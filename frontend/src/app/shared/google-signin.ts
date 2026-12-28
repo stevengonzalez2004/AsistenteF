@@ -1,8 +1,9 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, EventEmitter, NgZone, Output, ViewChild, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../core/auth.service';
+import { LoginMfaChallengeResponse } from '../core/models';
 import { environment } from '../../environments/environment';
 
 interface GoogleIdentity {
@@ -27,6 +28,7 @@ function loadGoogle(): Promise<void> {
   .divider{display:flex;align-items:center;gap:12px;margin:20px 0 4px;font-size:.8125rem}.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--af-border,#2a2d33)}`]})
 export class GoogleSignin implements AfterViewInit {
   @ViewChild('button',{static:true}) button!:ElementRef<HTMLElement>;
+  @Output() readonly mfaChallenge = new EventEmitter<LoginMfaChallengeResponse>();
   readonly message=signal('');
   readonly ready=signal(false);
   private readonly http=inject(HttpClient);private readonly auth=inject(AuthService);private readonly router=inject(Router);private readonly zone=inject(NgZone);private readonly destroy=inject(DestroyRef);
@@ -34,7 +36,10 @@ export class GoogleSignin implements AfterViewInit {
     this.http.get<{enabled:boolean;clientId:string|null}>(environment.apiBaseUrl+'/auth/google/config').pipe(takeUntilDestroyed(this.destroy)).subscribe({next:async config=>{
       if(!config.enabled||!config.clientId){this.message.set('El acceso con Google estará disponible cuando se complete su configuración.');return;}
       try {await loadGoogle();if(this.destroy.destroyed)return;window.google!.accounts.id.initialize({client_id:config.clientId,auto_select:false,callback:response=>this.zone.run(()=>{
-        this.message.set('Verificando tu cuenta de Google…');this.auth.loginConGoogle(response.credential).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:()=>this.router.navigateByUrl(this.auth.isAdmin()?'/admin':this.auth.isAuditor?.()?'/auditoria':'/panel'),error:e=>this.message.set(e?.error?.message||'No se pudo iniciar sesión con Google.')});
+        this.message.set('Verificando tu cuenta de Google…');this.auth.loginConGoogle(response.credential).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:res=>{
+          if('mfa_required' in res && res.mfa_required === true && res.mfa_token){this.message.set('');this.mfaChallenge.emit(res);return;}
+          this.router.navigateByUrl(this.auth.isAdmin()?'/admin':this.auth.isAuditor?.()?'/auditoria':'/panel');
+        },error:e=>this.message.set(e?.error?.message||'No se pudo iniciar sesión con Google.')});
       })});const dark=document.documentElement.getAttribute('data-theme')!=='claro';
       window.google!.accounts.id.renderButton(this.button.nativeElement,{theme:dark?'filled_black':'outline',size:'large',text:'continue_with',shape:'pill',width:Math.min(400,Math.max(200,this.button.nativeElement.clientWidth)),locale:'es'});this.ready.set(true);
       } catch {this.message.set('No se pudo cargar Google. Puedes entrar con correo y contraseña.');}

@@ -64,10 +64,13 @@ export class AuthService {
     );
   }
 
-  loginConGoogle(credential: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${API_URL}/auth/google`, { credential }).pipe(
+  loginConGoogle(credential: string): Observable<LoginResponse | LoginMfaChallengeResponse> {
+    return this.http.post<LoginResponse | LoginMfaChallengeResponse>(`${API_URL}/auth/google`, { credential }).pipe(
       tap((response) => {
-        this.persistSession(response);
+        if ('mfa_required' in response && response.mfa_required === true && response.mfa_token) {
+          return;
+        }
+        this.persistSession(response as LoginResponse);
       }),
     );
   }

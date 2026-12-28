@@ -168,6 +168,100 @@ extension _Finance on _HomeState {
     );
   }
 
+  Widget walletCard(RecordData wallet, {required List<Widget> actions}) {
+    final currency = wallet['moneda'];
+    final value = money(wallet['saldo_actual'], currency);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: RadialGradient(
+          center: Alignment.topLeft,
+          radius: 2.4,
+          stops: const [0, 0.55, 1],
+          colors: switch (currency) {
+            'USD' => const [
+              Color(0xff3d95ff),
+              Color(0xff1659d6),
+              Color(0xff0b3a9c),
+            ],
+            'EUR' => const [
+              Color(0xff7c6cff),
+              Color(0xff4b3fd6),
+              Color(0xff2a1f8f),
+            ],
+            'MXN' => const [
+              Color(0xffb26cf0),
+              Color(0xff7a34c9),
+              Color(0xff4a1585),
+            ],
+            'COP' => const [
+              Color(0xffc47a12),
+              Color(0xff8f4f06),
+              Color(0xff5c3003),
+            ],
+            _ => const [
+              Color(0xff4b5565),
+              Color(0xff2c333f),
+              Color(0xff171b22),
+            ],
+          },
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  wallet['nombre'],
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: Colors.white,
+                size: 20,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              hidden ? '•••• $currency' : value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          if (actions.isNotEmpty)
+            TextButtonTheme(
+              data: TextButtonThemeData(
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: const Color(0xff111214),
+                  minimumSize: const Size(48, 34),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              child: Wrap(spacing: 8, children: actions),
+            ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> accounts() => [
     if (!isAuditor)
       add(
@@ -184,10 +278,8 @@ extension _Finance on _HomeState {
       else
         empty('Crea dos carteras para transferir.'),
     for (final w in wallets)
-      tile(
-        w['nombre'],
-        w['moneda'],
-        value: money(w['saldo_actual'], w['moneda']),
+      walletCard(
+        w,
         actions: !isAuditor && personal.contains(w)
             ? [
                 action(

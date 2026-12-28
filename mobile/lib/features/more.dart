@@ -43,6 +43,12 @@ extension _Other on _HomeState {
       for (final item in section.value.entries)
         tile(item.key, '', icon: item.value, tap: () => go(item.key)),
     ],
+    tile(
+      'Buscar actualizaciones',
+      'Versión instalada v$kInstalledVersion',
+      icon: Icons.system_update_alt_rounded,
+      tap: checkForUpdatesManually,
+    ),
     action('Cerrar sesión', logout),
   ];
   List<Widget> notices() => [
@@ -81,6 +87,12 @@ extension _Other on _HomeState {
       ),
     if (!isAuditor) action('Editar perfil', () => update(false)),
     if (!isAuditor) action('Cambiar contraseña', () => update(true)),
+    tile(
+      'Buscar actualizaciones',
+      'Versión instalada v$kInstalledVersion',
+      icon: Icons.system_update_alt_rounded,
+      tap: checkForUpdatesManually,
+    ),
     action('Cerrar sesión', logout),
   ];
 
@@ -159,6 +171,12 @@ extension _Other on _HomeState {
         tap: () => go('Seguridad MFA'),
       ),
     if (!isAuditor) action('Cambiar contraseña', () => update(true)),
+    tile(
+      'Buscar actualizaciones',
+      'Versión instalada v$kInstalledVersion',
+      icon: Icons.system_update_alt_rounded,
+      tap: checkForUpdatesManually,
+    ),
     action('Cerrar sesión', logout),
   ];
   Future<void> ask([String? suggestion]) async {
