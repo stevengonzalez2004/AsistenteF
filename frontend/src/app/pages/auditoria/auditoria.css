@@ -101,9 +101,9 @@ h2 {
 }
 
 .kpi-card.highlight {
-  background: #0a4843;
+  background: #103b98;
   color: #ffffff;
-  border-color: #0a4843;
+  border-color: #103b98;
 }
 
 .kpi-card.highlight span {
@@ -214,7 +214,7 @@ button:disabled {
 }
 
 .btn-primary {
-  background: var(--af-primary-bg, #087f6b);
+  background: var(--af-primary-bg, #1f6fe5);
   color: var(--af-primary-text, #ffffff);
   border-color: transparent;
 }
@@ -226,7 +226,7 @@ button:disabled {
 
 progress {
   width: 100%;
-  accent-color: #087f6b;
+  accent-color: #1f6fe5;
 }
 
 .table-wrap {

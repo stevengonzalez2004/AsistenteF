@@ -8,7 +8,7 @@ extension _Overview on _HomeState {
         context,
       ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
     ),
-    const SizedBox(height: 14),
+    const SizedBox(height: 8),
     if (isAuditor)
       box(
         Row(
@@ -38,10 +38,14 @@ extension _Overview on _HomeState {
         ),
       ),
     Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       decoration: BoxDecoration(
-        color: const Color(0xff093f40),
-        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          colors: [Color(0xff1f6fe5), Color(0xff103b98)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: DefaultTextStyle(
         style: const TextStyle(color: Colors.white, fontSize: 14),
@@ -74,13 +78,13 @@ extension _Overview on _HomeState {
                     ? '••••••'
                     : money(panel['saldo_total'], panel['moneda']),
                 style: const TextStyle(
-                  fontSize: 32,
+                  fontSize: 28,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -1,
                 ),
               ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 12),
             Row(
               children: [
                 for (final k in ['ingresos', 'gastos'])
@@ -90,13 +94,13 @@ extension _Overview on _HomeState {
                       children: [
                         Text(
                           k == 'ingresos' ? 'Ingresos' : 'Gastos',
-                          style: const TextStyle(color: Color(0xffabe6d1)),
+                          style: const TextStyle(color: Color(0xffdbeaff)),
                         ),
                         Text(
                           hidden ? '••••' : panel[k],
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
-                            fontSize: 17,
+                            fontSize: 15,
                           ),
                         ),
                       ],
@@ -108,7 +112,7 @@ extension _Overview on _HomeState {
         ),
       ),
     ),
-    const SizedBox(height: 16),
+    const SizedBox(height: 8),
     if (!isAuditor)
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -184,7 +188,7 @@ extension _Overview on _HomeState {
                                 ),
                                 decoration: BoxDecoration(
                                   color: Color(
-                                    k == 'ingresos' ? 0xff16a36a : 0xffdc4c4c,
+                                    k == 'ingresos' ? 0xff3b8bff : 0xffdc4c4c,
                                   ),
                                   borderRadius: BorderRadius.circular(6),
                                 ),

@@ -117,7 +117,7 @@ import { buildQrSvgModel } from '../../core/qr-svg';
     .apk-dialog{position:relative;width:min(760px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;border-radius:20px;background:var(--app-bg-card,#fff);border:1px solid var(--af-border,#2a2d33);box-shadow:0 24px 64px rgba(0,0,0,.45);color:var(--app-text-primary,#111827)}
     .apk-close-btn{position:absolute;top:14px;right:14px;z-index:2;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
     .apk-close-btn:hover{background:rgba(0,0,0,.6)}
-    .apk-hero{padding:28px 28px 24px;background:radial-gradient(520px 260px at 90% 0%,#1f6fe566,transparent 68%),radial-gradient(420px 240px at 0% 100%,#08735f55,transparent 65%),#0b1120;color:#eaf2ff;border-bottom:1px solid rgba(255,255,255,.08)}
+    .apk-hero{padding:28px 28px 24px;background:radial-gradient(520px 260px at 90% 0%,#1f6fe566,transparent 68%),radial-gradient(420px 240px at 0% 100%,#1f6fe555,transparent 65%),#0b1120;color:#eaf2ff;border-bottom:1px solid rgba(255,255,255,.08)}
     .apk-hero-badge{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(111,176,255,.14);border:1px solid rgba(111,176,255,.4);color:#8cc4ff;font-size:.7rem;font-weight:750;letter-spacing:.04em}
     .apk-hero h2{margin:14px 0 8px;font-size:clamp(1.5rem,3vw,2rem);line-height:1.15;letter-spacing:-.025em;color:#fff}
     .apk-hero-desc{margin:0;max-width:56ch;font-size:.9375rem;line-height:1.55;color:#c9daf5}

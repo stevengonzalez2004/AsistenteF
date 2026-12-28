@@ -5,6 +5,7 @@ import '../api.dart';
 import '../services/session.dart';
 import '../shared/fields.dart';
 import 'mfa.dart';
+part 'navigation.dart';
 part 'dashboard.dart';
 part 'operations.dart';
 part 'spaces.dart';
@@ -29,7 +30,17 @@ class Home extends StatefulWidget {
   final Session session;
   final VoidCallback exit;
   final ValueChanged<bool> theme;
-  const Home(this.session, this.exit, this.theme, {super.key});
+  final bool large, contrast;
+  final void Function(String, bool) onDisplay;
+  const Home(
+    this.session,
+    this.exit,
+    this.theme, {
+    super.key,
+    required this.large,
+    required this.contrast,
+    required this.onDisplay,
+  });
   @override
   State<Home> createState() => _HomeState();
 }
@@ -315,7 +326,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   });
   Widget heading(String title) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 10),
+    padding: const EdgeInsets.only(top: 10, bottom: 6),
     child: Text(
       title,
       style: Theme.of(
@@ -324,15 +335,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ),
   );
   Widget empty([String text = 'Aún no hay registros.']) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 18),
+    padding: const EdgeInsets.symmetric(vertical: 10),
     child: Text(text),
   );
   Widget box(Widget child) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(16),
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      borderRadius: BorderRadius.circular(14),
     ),
     child: child,
   );
@@ -346,7 +358,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     VoidCallback? tap,
   }) => InkWell(
     onTap: tap,
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(14),
     child: box(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -396,7 +408,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget action(String title, VoidCallback fn) =>
       TextButton(onPressed: fn, child: Text(title));
   Widget add(String title, VoidCallback fn) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.only(bottom: 8),
     child: FilledButton.icon(
       onPressed: fn,
       icon: const Icon(Icons.add),
@@ -543,10 +555,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   };
   @override
   Widget build(BuildContext context) {
-    final tabs = isAuditor
-        ? const ['Inicio', 'Movimientos', 'Auditoría', 'Carteras', 'Más']
-        : const ['Inicio', 'Movimientos', 'Registrar', 'Carteras', 'Más'];
-    final index = tabs.indexOf(page);
     final hasNotices = rows(
       alerts['items'] ?? [],
     ).any((a) => a['leido'] == false);
@@ -556,33 +564,30 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         if (!pop) go(page == 'Detalle' ? 'Espacios' : 'Inicio');
       },
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: index < 0
-              ? BackButton(
-                  onPressed: () => go(page == 'Detalle' ? 'Espacios' : 'Más'),
-                )
-              : null,
-          title: Text(page == 'Inicio' ? 'Mis finanzas' : page),
-          actions: [
-            IconButton(
-              tooltip: 'Actualizar',
-              onPressed: refresh,
-              icon: const Icon(Icons.refresh),
-            ),
-            IconButton(
-              tooltip: 'Notificaciones',
-              onPressed: () => go('Notificaciones'),
-              icon: Badge(
-                isLabelVisible: hasNotices,
-                child: const Icon(Icons.notifications_none),
-              ),
-            ),
-          ],
-        ),
         body: SafeArea(
           child: Column(
             children: [
+              navigation(hasNotices),
+              if (!_sections.containsKey(page) && page != 'Auditoría')
+                Row(
+                  children: [
+                    BackButton(
+                      onPressed: () => go(
+                        page == 'Detalle'
+                            ? 'Espacios'
+                            : page == 'Más'
+                            ? 'Inicio'
+                            : 'Más',
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        page,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
               if (busy) const LinearProgressIndicator(),
               if (message.isNotEmpty)
                 ListTile(
@@ -627,7 +632,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     child: ListView(
                       controller: scroll,
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
                       children: panel.isEmpty
                           ? [
                               if (!busy) action('Reintentar', refresh),
@@ -640,46 +645,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               ),
             ],
           ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index < 0 ? 4 : index,
-          height: 72,
-          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-          onDestinationSelected: (i) {
-            if (!busy) go(tabs[i]);
-          },
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              label: 'Inicio',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              label: 'Movimientos',
-            ),
-            if (isAuditor)
-              const NavigationDestination(
-                icon: Icon(Icons.fact_check_outlined),
-                label: 'Auditoría',
-              )
-            else
-              const NavigationDestination(
-                icon: Icon(
-                  Icons.add_circle,
-                  size: 38,
-                  color: Color(0xff087f6b),
-                ),
-                label: 'Registrar',
-              ),
-            const NavigationDestination(
-              icon: Icon(Icons.account_balance_wallet_outlined),
-              label: 'Carteras',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.grid_view),
-              label: 'Más',
-            ),
-          ],
         ),
       ),
     );

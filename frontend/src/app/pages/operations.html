@@ -31,7 +31,7 @@
 @for(m of items;track m.id){<div class="line"><div>{{m.descripcion}}<small>{{m.fecha|date:'dd/MM'}} · {{m.cuenta_origen}} · {{m.tipo}}</small></div><b>{{m.moneda}} {{m.monto}}</b></div>}@empty{No hay movimientos para el filtro seleccionado.}</section>}</section>}
 @if(invites&&!isAuditor){@for(i of items;track i.id){<div class="line box"><div>Invitación a {{i.nombre}} · {{i.escritura?'Escritura':'Lectura'}}</div><button (click)="respond(i.id,'ACEPTADA')">Aceptar</button><button (click)="respond(i.id,'RECHAZADA')">Rechazar</button></div>}}
 @if(!isAuditor&&(wallet||goal||group?.grupo?.rol==='PROPIETARIO')){
-<div class="line"><button (click)="edit=!edit">{{edit?'Cancelar':'Editar'}}</button>
+<div class="line wallet-actions"><button (click)="edit=!edit">{{edit?'Cancelar':'Editar'}}</button>
 @if(wallet){<button (click)="send('carteras/'+wallet.id,{cerrar:true},'PATCH',true)">Cerrar cartera</button>}</div>
 @if(edit){<form (ngSubmit)="save()"><input required name="name" aria-label="Nombre" [(ngModel)]="name">
 @if(goal){<input required name="target" aria-label="Objetivo" type="number" min=".01" step=".01" [(ngModel)]="target"><input name="date" type="date" aria-label="Fecha objetivo" [(ngModel)]="date">}

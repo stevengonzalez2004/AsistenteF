@@ -140,7 +140,7 @@ class _LoginState extends State<Login> {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(26),
+          padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Column(
@@ -149,21 +149,21 @@ class _LoginState extends State<Login> {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: CircleAvatar(
-                    radius: 29,
-                    backgroundColor: Color(0xff087f6b),
+                    radius: 23,
+                    backgroundColor: Color(0xff1f6fe5),
                     child: Icon(
-                      Icons.account_balance_wallet_outlined,
+                      Icons.insights_rounded,
                       color: Colors.white,
                       size: 30,
                     ),
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 16),
                 Text(
                   mfaChallenge != null
                       ? 'Verificación en dos pasos'
                       : 'Mis finanzas',
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),

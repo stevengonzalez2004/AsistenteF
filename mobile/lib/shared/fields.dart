@@ -82,7 +82,7 @@ class _EntryState extends State<Entry> {
             ),
             for (final f in widget.fields)
               Padding(
-                padding: const EdgeInsets.only(top: 15),
+                padding: const EdgeInsets.only(top: 10),
                 child: f.choices == null
                     ? TextFormField(
                         initialValue: f.initial,
@@ -124,7 +124,7 @@ class _EntryState extends State<Entry> {
                         validator: (v) => validate(f, v),
                       ),
               ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             FilledButton(
               onPressed: () {
                 if (key.currentState!.validate()) {

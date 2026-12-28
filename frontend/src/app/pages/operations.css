@@ -9,5 +9,8 @@ h1{letter-spacing:-.04em;font-size:2rem}h2{font-size:1.1rem;margin:0 0 14px}
 .line>div{flex:1;min-width:130px}.line+.line{border-top:1px solid var(--af-border);padding-top:14px}
 label,small{display:block;font-size:.85rem}small{opacity:.78;margin:5px 0}
 input,select,button{font:inherit;background:var(--app-bg-card);color:inherit;border-radius:11px;padding:10px 12px;border:1px solid var(--af-border);max-width:100%;min-width:0}
-button{font-size:.86rem;cursor:pointer;font-weight:600}button:hover,button.accent{background:#08735f;color:#fff}button:disabled{opacity:.6;cursor:wait}
-progress{accent-color:#16a36a;width:100%}.warn{color:var(--af-danger,#b63333)}fieldset{border:0;padding:0;margin:0;min-width:0}strong{overflow-wrap:anywhere}
+button{font-size:.86rem;cursor:pointer;font-weight:600}button:hover,button.accent{background:var(--af-primary-bg);color:#fff}.wallet-actions{margin:0;gap:6px}
+.wallet-actions button{padding:6px 10px;min-height:34px;font-size:.8125rem;border-radius:9px}
+.wallet-actions button:hover{background:var(--af-primary-hover);color:var(--af-primary-text)}
+button:disabled{opacity:.6;cursor:wait}
+progress{accent-color:var(--af-primary-bg);width:100%}.warn{color:var(--af-danger,#b63333)}fieldset{border:0;padding:0;margin:0;min-width:0}strong{overflow-wrap:anywhere}

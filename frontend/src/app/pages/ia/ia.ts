@@ -4,9 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
@@ -14,7 +12,6 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { IaChatMensaje, IaRespuesta } from '../../core/models';
 import { Notice } from '../../shared/notice/notice';
-import { PanelCard } from '../../shared/panel-card/panel-card';
 import { Skeleton } from '../../shared/skeleton/skeleton';
 
 type SeccionIA = 'gastos' | 'ingresos' | 'innecesarios' | 'reporte' | 'prediccion' | 'consejos';
@@ -42,10 +39,7 @@ const SECCIONES: SeccionConfig[] = [
     MatIconModule,
     MatTabsModule,
     MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
     MatProgressBarModule,
-    PanelCard,
     Skeleton,
     Notice,
   ],
@@ -59,11 +53,12 @@ export class Ia implements OnInit {
   readonly auth = inject(AuthService);
   get isAuditor(): boolean { return Boolean(this.auth.isAuditor?.()); }
   readonly habilitada = signal(false);
-  readonly estadoIA = signal('Consultando disponibilidad de IA…');
+  readonly todayLabel = new Intl.DateTimeFormat('es-EC',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+  readonly estadoIA = signal('');
   ngOnInit(): void {
     this.http.get<any>(environment.apiBaseUrl + '/ia/historial').subscribe({next:r=>this.mensajes.set(r.data.flatMap((m:any)=>[{rol:'user',texto:m.pregunta,timestamp:m.fecha},{rol:'ia',texto:m.respuesta,timestamp:m.fecha}]))});
     this.http.get<{data:{enabled:boolean;message:string}}>(environment.apiBaseUrl + '/ia/estado').subscribe({
-      next: ({data}) => { this.habilitada.set(true); this.estadoIA.set(data.enabled?data.message:'Modo local · Cálculos con tus datos, sin conexión a Groq.'); },
+      next: ({data}) => { this.habilitada.set(true); this.estadoIA.set(data.enabled?'':'Modo local · Cálculos con tus datos, sin conexión a Groq.'); },
       error: () => this.estadoIA.set('La IA no está disponible. Puedes seguir usando los módulos financieros.'),
     });
   }
