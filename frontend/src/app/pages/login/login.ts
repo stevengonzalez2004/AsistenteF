@@ -1,4 +1,6 @@
 import { GoogleSignin } from '../../shared/google-signin';
+import { AndroidDownloadModal } from '../../shared/android-download/android-download-modal';
+import { APK_RELEASE } from '../../core/apk-release';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,7 +11,7 @@ import { CURRENCIES } from '../../core/currency.service';
 
 type LoginModo = 'login' | 'mfa' | 'registro' | 'recuperar' | 'codigo' | 'nueva';
 @Component({
-  selector: 'app-login', imports: [CommonModule, ReactiveFormsModule, GoogleSignin],
+  selector: 'app-login', imports: [CommonModule, ReactiveFormsModule, GoogleSignin, AndroidDownloadModal],
   templateUrl: './login.html', styleUrl: './login.css', changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login implements OnInit {
@@ -26,6 +28,8 @@ export class Login implements OnInit {
   readonly mfaCorreo = signal('');
   readonly correoRecuperacion = signal('');
   readonly verPassword = signal(false);
+  readonly apkModalAbierto = signal(false);
+  readonly apkRelease = APK_RELEASE;
   readonly monedas = CURRENCIES;
   readonly hoy = new Date().toLocaleDateString('en-CA');
   readonly form = this.fb.nonNullable.group({
@@ -54,6 +58,8 @@ export class Login implements OnInit {
       this.mensaje.set('Tu sesión expiró. Inicia sesión nuevamente para continuar.');
   }
   toggleVerPassword(): void { this.verPassword.update(v => !v); }
+  abrirDescargaApk(): void { this.apkModalAbierto.set(true); }
+  cerrarDescargaApk(): void { this.apkModalAbierto.set(false); }
   registroChecks() { const v = this.registroForm.getRawValue(); return passwordChecks(v.password, v.nombre, v.correo); }
   nuevaChecks() { return passwordChecks(this.nuevaPasswordForm.getRawValue().nuevaContrasena, '', this.correoRecuperacion()); }
   /** En campos de nombre solo se admiten letras, espacios, guiones y apóstrofes al escribir. */

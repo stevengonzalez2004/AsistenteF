@@ -8,8 +8,9 @@ import { ThemeService } from './core/theme.service';
 import { NetworkService } from './core/network.service';
 import { CurrencyService } from './core/currency.service';
 import { TemaSistema } from './core/models';
+import { AndroidDownloadModal } from './shared/android-download/android-download-modal';
 
-@Component({selector:'app-root', imports:[RouterOutlet,RouterLink,RouterLinkActive], templateUrl:'./app.html', styleUrl:'./app.css',changeDetection:ChangeDetectionStrategy.OnPush})
+@Component({selector:'app-root', imports:[RouterOutlet,RouterLink,RouterLinkActive,AndroidDownloadModal], templateUrl:'./app.html', styleUrl:'./app.css',changeDetection:ChangeDetectionStrategy.OnPush})
 export class App implements OnInit {
   readonly auth = inject(AuthService);
   readonly currency = inject(CurrencyService);
@@ -19,6 +20,7 @@ export class App implements OnInit {
   private readonly theme = inject(ThemeService);
   readonly mobileOpen = signal(false);
   readonly userMenuOpen = signal(false);
+  readonly apkModalOpen = signal(false);
   readonly brand = signal('Asistente Financiero');
   readonly tema = signal<TemaSistema>(this.theme.obtenerTema());
   readonly largeText = signal(localStorage.getItem('af_large_text') === 'true');
@@ -50,10 +52,12 @@ export class App implements OnInit {
   /** El menú móvil ocupa la pantalla: se bloquea el desplazamiento del fondo mientras está abierto. */
   private setMobile(open:boolean){this.mobileOpen.set(open);document.body.classList.toggle('af-menu-open',open);}
   toggleUserMenu(){this.userMenuOpen.update(v=>!v);}
+  openApkModal(){this.userMenuOpen.set(false);this.setMobile(false);this.apkModalOpen.set(true);}
   toggleText(){this.largeText.update(v=>!v);this.applyAccessibility();}
   toggleContrast(){this.contrast.update(v=>!v);this.applyAccessibility();}
   private applyAccessibility(){document.documentElement.classList.toggle('af-large-text',this.largeText());document.documentElement.classList.toggle('af-high-contrast',this.contrast());localStorage.setItem('af_large_text',String(this.largeText()));localStorage.setItem('af_contrast',String(this.contrast()));}
   @HostListener('document:keydown.escape') closeMenus(){
+    if(this.apkModalOpen()){this.apkModalOpen.set(false);return;}
     if(this.mobileOpen()){this.setMobile(false);document.getElementById('menu-toggle')?.focus();}
     if(this.userMenuOpen()){this.userMenuOpen.set(false);document.getElementById('user-menu-button')?.focus();}
   }

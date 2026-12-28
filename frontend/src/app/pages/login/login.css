@@ -9,6 +9,16 @@
 .intro p{max-width:440px;margin:0;font-size:1.125rem;line-height:1.6}
 .intro-features{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0;padding:0;list-style:none}
 .intro-features li{padding:8px 14px;border:1px solid #6fb0ff59;background:#ffffff0a;border-radius:999px;font-size:.875rem}
+.store-callout{margin-top:28px;max-width:440px;padding:16px 18px;border-radius:16px;border:1px solid #6fb0ff45;background:rgba(255,255,255,.05);display:flex;flex-direction:column;gap:12px}
+.store-callout-meta{display:flex;align-items:center;gap:12px;color:#8cc4ff}
+.store-callout-meta>div{display:flex;flex-direction:column;gap:2px}
+.store-callout-meta strong{color:#fff;font-size:.9375rem}
+.store-callout-meta span{color:#b9cde8;font-size:.8125rem}
+.store-callout-btn{min-height:42px;padding:10px 16px;border:0;border-radius:10px;background:#1f6fe5;color:#fff;font:inherit;font-size:.875rem;font-weight:700;cursor:pointer}
+.store-callout-btn:hover{background:#185cc2}
+.apk-panel-footer{margin-top:16px;padding-top:14px;border-top:1px solid var(--af-border)}
+.apk-panel-trigger{width:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid var(--af-border-strong);background:var(--af-soft);color:var(--app-text-primary);font:inherit;font-size:.875rem;font-weight:650;cursor:pointer}
+.apk-panel-trigger:hover{background:var(--app-bg-page-start)}
 
 /* Formulario */
 .login-panel{align-self:center;justify-self:center;width:min(480px,100% - 32px);margin:32px 0;padding:clamp(24px,4vw,40px);background:var(--app-bg-card);border:1px solid var(--af-border);border-radius:20px;box-sizing:border-box}

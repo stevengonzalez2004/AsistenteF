@@ -25,6 +25,13 @@ android {
         versionName = flutter.versionName
     }
 
+    buildTypes {
+        release {
+            // Permite firmar el APK release (v1/v2) para instalación directa en Android cuando no se provee un keystore externo.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
 }
 
 kotlin {
